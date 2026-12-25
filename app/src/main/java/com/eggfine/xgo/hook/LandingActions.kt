@@ -21,9 +21,10 @@ internal class LandingActions(private val type: (String) -> Class<*>) {
             .apply { isAccessible = true }
     }
 
-    private val router by lazy {
-        type("com.x.main.landing.j0").getDeclaredField("f").apply { isAccessible = true }
-    }
+    private val landingType by lazy { type("com.x.main.landing.j0") }
+    private val tabType by lazy { type("com.x.main.tabs.b0") }
+    private val delegate by lazy { tabType.getDeclaredField("K").apply { isAccessible = true } }
+    private val router by lazy { landingType.getDeclaredField("f").apply { isAccessible = true } }
     private val openScreen by lazy {
         type("com.x.main.tabs.d0").getDeclaredMethod("i", type("com.x.navigation.zf"), java.lang.Boolean.TYPE)
             .apply { isAccessible = true }
@@ -72,10 +73,21 @@ internal class LandingActions(private val type: (String) -> Class<*>) {
         }
     }
 
-    /** Same argument defaults as X's OpenSearchQuery action, with a standalone input. */
-    fun openDirectSearch() {
+    /** Prefer X's own action. Without tab gestures, follow its b0.h0 receiver chain. */
+    fun openHistory(tabSearch: (() -> Unit)? = null) {
+        if (tabSearch != null) {
+            tabSearch()
+            return
+        }
         val current = checkNotNull(landing.get())
+        // Both controllers implement a1. Only the inner landing controller owns f.
+        val owner = when {
+            landingType.isInstance(current) -> current
+            tabType.isInstance(current) -> checkNotNull(delegate.get(current))
+            else -> error("Unsupported landing surface")
+        }
+        check(landingType.isInstance(owner))
         val args = searchArgs.newInstance(null, null, null, null, false, 0x0f)
-        openScreen.invoke(router.get(current), args, false)
+        openScreen.invoke(router.get(owner), args, false)
     }
 }

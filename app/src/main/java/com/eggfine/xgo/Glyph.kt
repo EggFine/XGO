@@ -1,10 +1,8 @@
 package com.eggfine.xgo
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -12,22 +10,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.eggfine.shadow.ui.Shadow
-import com.eggfine.shadow.ui.shadowAction
+import com.eggfine.shadow.ui.ShadowIconButton
 
-internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, FIND, CLEAR }
+internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT }
 
 @Composable
 internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
-    val label = stringResource(description)
-    Box(
-        Modifier.size(48.dp).semantics { contentDescription = label }.shadowAction(onClick),
-        contentAlignment = Alignment.Center,
-    ) { GlyphIcon(icon) }
+    ShadowIconButton(stringResource(description), onClick) { GlyphIcon(icon) }
 }
 
 @Composable
@@ -46,14 +38,6 @@ internal fun GlyphIcon(icon: Glyph, muted: Boolean = false, size: Dp = if (muted
                 Glyph.NEXT -> {
                     edge(9f, 5f, 16f, 12f)
                     edge(16f, 12f, 9f, 19f)
-                }
-                Glyph.FIND -> {
-                    drawCircle(color, 7.3f, Offset(10.5f, 10.5f), style = line)
-                    edge(16f, 16f, 21.2f, 21.2f)
-                }
-                Glyph.CLEAR -> {
-                    edge(6f, 6f, 18f, 18f)
-                    edge(18f, 6f, 6f, 18f)
                 }
                 Glyph.HOME -> {
                     edge(3f, 10f, 12f, 2.8f)

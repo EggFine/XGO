@@ -32,9 +32,13 @@ class LandingActionsTest {
         val drawer = Drawer()
         fun p() = drawer
     }
+    // The object passed to e0.g by the normal tab layout delegates to j0.
+    // Deliberately no f field here: reading it on this object was the regression.
+    class Tabs(@JvmField val K: Surface)
     private val routes = LandingActions { name ->
         when (name) {
             "com.x.main.api.landing.a1", "com.x.main.landing.j0" -> Surface::class.java
+            "com.x.main.tabs.b0" -> Tabs::class.java
             "com.x.main.api.landing.j0", "com.x.main.api.landing.w" -> Profile::class.java
             "com.x.main.landing.e0" -> Drawer::class.java
             "com.x.main.tabs.d0" -> Router::class.java
@@ -57,10 +61,10 @@ class LandingActionsTest {
         assertNull(next.f.opened)
     }
 
-    @Test fun directSearchUsesAnEmptyNativeQueryAndNoProfileCommand() {
+    @Test fun historyUsesAnEmptyNativeQueryAndNoProfileCommand() {
         val target = Surface()
         routes.attach(target, null)
-        routes.openDirectSearch()
+        routes.openHistory()
         val opened = target.f.opened as Search
         assertNull(opened.query)
         assertNull(opened.kind)
@@ -69,5 +73,36 @@ class LandingActionsTest {
         assertFalse(opened.inPlace)
         assertEquals(15, opened.mask)
         assertEquals(0, target.drawer.opened)
+    }
+
+    @Test fun historyResolvesTheInnerRouterOnTheRealTabControllerShape() {
+        val tabs = Tabs(Surface())
+        routes.attach(tabs, null)
+        routes.openHistory()
+        assertEquals(15, (tabs.K.f.opened as Search).mask)
+        assertEquals(0, tabs.K.drawer.opened)
+    }
+
+    @Test fun historyUsesTheNewRouterAfterSwitchingAccounts() {
+        val old = Tabs(Surface())
+        val current = Tabs(Surface())
+        routes.attach(old, null)
+        routes.attach(current, null)
+        routes.openHistory()
+        assertNull(old.K.f.opened)
+        assertEquals(15, (current.K.f.opened as Search).mask)
+    }
+
+    @Test fun nativeHistoryGestureDoesNotPushASecondScreen() {
+        val tabs = Tabs(Surface())
+        routes.attach(tabs, null)
+        var calls = 0
+        routes.openHistory { calls++ }
+        assertEquals(1, calls)
+        assertNull(tabs.K.f.opened)
+    }
+
+    @Test fun missingLandingIsReportedInsteadOfEnteringDirectMode() {
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) { routes.openHistory() }
     }
 }

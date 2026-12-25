@@ -19,7 +19,7 @@ internal class ModuleRepository(private val packages: PackageManager) {
         )
 
         val api = runCatching { service.apiVersion }.getOrNull()
-        val name = runCatching { "${service.frameworkName} · API $api" }.getOrNull().takeIf { api != null }
+        val name = runCatching { "${service.frameworkName} (API $api)" }.getOrNull().takeIf { api != null }
         val scoped = runCatching { XTarget.PACKAGE in service.scope }.getOrNull()
         val running = if (api != null && api >= 102 && scoped == true) {
             runCatching {

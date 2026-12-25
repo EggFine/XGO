@@ -6,21 +6,17 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -68,27 +64,27 @@ internal fun DetailPage(
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = ShadowDimensions.pageInset).padding(bottom = clearance)) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        ShadowPageHeader(
+            page.label(chinese),
+            modifier = Modifier.padding(vertical = 5.dp),
+            navigation = { GlyphButton(Glyph.BACK, R.string.back_to_features, onBack) },
         ) {
-            GlyphButton(Glyph.BACK, R.string.back_to_features, onBack)
-            ShadowText(page.label(chinese), Modifier.weight(1f), style = Shadow.type.title)
             if (rows.any { it.changed } && enabled) {
                 ShadowText(
-                    stringResource(R.string.restore), Modifier.shadowAction { confirm = !confirm }
+                    stringResource(R.string.restore), Modifier.shadowAction { confirm = true }
                         .heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 14.dp),
-                    style = Shadow.type.label, color = Shadow.colors.muted,
+                    style = Shadow.type.label, color = Shadow.colors.accent,
                 )
             }
         }
         if (confirm) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                ShadowText(stringResource(if (page == Section.CHANGES) R.string.restore_everything else R.string.restore_this),
-                    Modifier.weight(1f), style = Shadow.type.label)
-                QuickAction(R.string.cancel_action) { confirm = false }
-                QuickAction(R.string.confirm_action) { confirm = false; onChange(settings.resetPage(page)) }
-            }
+            ShadowConfirmation(
+                title = stringResource(if (page == Section.CHANGES) R.string.restore_everything else R.string.restore_this),
+                confirmLabel = stringResource(R.string.confirm_action),
+                cancelLabel = stringResource(R.string.cancel_action),
+                onDismiss = { confirm = false },
+                onConfirm = { confirm = false; onChange(settings.resetPage(page)) },
+            )
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 10.dp),
@@ -114,11 +110,11 @@ internal fun DetailPage(
                         fun hide(entries: Set<DrawerItem>) {
                             if (enabled) onChange(settings.copy(drawer = menu.copy(hidden = entries)))
                         }
-                        QuickAction(R.string.drawer_common, Modifier.weight(1f)) {
+                        ShadowButton(stringResource(R.string.drawer_common), Modifier.weight(1f), enabled = enabled) {
                             hide(DrawerItem.entries.toSet() - DrawerItem.essentials)
                         }
-                        QuickAction(R.string.drawer_all, Modifier.weight(1f)) { hide(emptySet()) }
-                        QuickAction(R.string.drawer_none, Modifier.weight(1f)) { hide(DrawerItem.entries.toSet()) }
+                        ShadowButton(stringResource(R.string.drawer_all), Modifier.weight(1f), enabled = enabled) { hide(emptySet()) }
+                        ShadowButton(stringResource(R.string.drawer_none), Modifier.weight(1f), enabled = enabled) { hide(DrawerItem.entries.toSet()) }
                     }
                     ShadowSection(stringResource(R.string.drawer_caption)) { menuRows(DrawerItem.primary) }
                     Caption(R.string.drawer_tip)
@@ -127,7 +123,7 @@ internal fun DetailPage(
                     ShadowSection(stringResource(R.string.me_access)) {
                         choice(rows.first { it.id == Option.SHOW_ME.key }, R.string.me_access_description)
                     }
-                    Surface {
+                    ShadowSurface {
                         ShadowRow(
                             stringResource(R.string.import_actions), subtitle = stringResource(R.string.import_description),
                             onClick = if (enabled && menu.hidden.isNotEmpty()) ({
@@ -166,26 +162,21 @@ internal fun DetailPage(
                                     SearchDestination.HISTORY -> R.string.mode_history
                                     else -> R.string.mode_direct
                                 }
-                                ShadowRow(
-                                    row.label(chinese),
-                                    Modifier.highlight(row.id == target).selectable(row.checked, enabled = enabled, role = Role.RadioButton) {
-                                        onChange(row.update(true))
-                                    },
+                                ShadowOptionRow(
+                                    title = row.label(chinese),
+                                    selected = row.checked,
+                                    enabled = enabled,
+                                    onSelect = { onChange(row.update(true)) },
+                                    modifier = Modifier.highlight(row.id == target),
                                     subtitle = stringResource(summary),
-                                ) {
-                                    val color = if (row.checked) Shadow.colors.ink else Shadow.colors.muted
-                                    Canvas(Modifier.size(22.dp)) {
-                                        drawCircle(color, size.minDimension * .44f, style = Stroke(1.6.dp.toPx()))
-                                        if (row.checked) drawCircle(color, size.minDimension * .25f)
-                                    }
-                                }
+                                )
                             }
                         }
                     }
                     if (!nav.topSearch && !nav.visible(Navigation.SEARCH)) Caption(R.string.search_missing)
                 }
                 Section.CHANGES -> {
-                    Surface {
+                    ShadowSurface {
                         if (rows.isEmpty()) ShadowRow(stringResource(R.string.no_changes))
                         else SettingLinks(rows, chinese, onLink)
                     }
@@ -193,37 +184,22 @@ internal fun DetailPage(
                 Section.HUB -> Unit
             }
             if (me || page == Section.DRAWER) {
-                Surface {
-                    ShadowRow(
-                        stringResource(if (expanded) R.string.less_items else R.string.more_items),
-                        onClick = { expanded = !expanded },
-                    ) { GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp) }
-                    if (expanded) {
-                        ShadowDivider()
-                        menuRows(DrawerItem.extra)
+                ShadowSurface {
+                    ShadowDisclosure(
+                        title = stringResource(if (expanded) R.string.less_items else R.string.more_items),
+                        expanded = expanded,
+                        onExpandedChange = { expanded = it },
+                    ) {
+                        Column {
+                            ShadowDivider()
+                            menuRows(DrawerItem.extra)
+                        }
                     }
                 }
             }
             if (note == R.string.apply_note) Caption(note)
         }
     }
-}
-
-@Composable
-private fun Surface(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(ShadowDimensions.surfaceRadius))
-            .background(Shadow.colors.surface),
-        content = content,
-    )
-}
-
-@Composable
-private fun QuickAction(title: Int, modifier: Modifier = Modifier, action: () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(15.dp)).background(Shadow.colors.surface)
-        .shadowAction(action).heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
-    ) { ShadowText(stringResource(title), style = Shadow.type.label) }
 }
 
 @Composable

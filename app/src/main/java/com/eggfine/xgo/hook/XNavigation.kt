@@ -54,6 +54,7 @@ internal class XNavigation(
         val tap: WeakReference<Any>,
         val hold: WeakReference<Any>,
         val post: WeakReference<Any>,
+        val hasSearchGesture: Boolean,
         val selected: String,
         val custom: Boolean,
     )
@@ -130,9 +131,15 @@ internal class XNavigation(
 
     private fun openHistory(): Boolean = runCatching {
         landing.leaveProfile()
-        landing.openDirectSearch()
+        val model = binding
+        val callback = model?.hold?.get()
+        val destination = model?.keys?.get(Navigation.SEARCH)
+        val nativeAction: (() -> Unit)? = if (model?.hasSearchGesture == true && callback != null && destination != null) {
+            { host.click.invoke(callback, destination) }
+        } else null
+        landing.openHistory(nativeAction)
         true
-    }.onFailure(::report).getOrDefault(false)
+    }.onFailure { event("history_unavailable reason=${it.javaClass.simpleName}") }.getOrDefault(false)
 
     private fun installRows() {
         val classic = host.target(
@@ -200,6 +207,7 @@ internal class XNavigation(
         return Binding(
             slots.map { badges[it] ?: Tab(it) }, keys,
             WeakReference(chain.getArg(15)), WeakReference(chain.getArg(16)), WeakReference(chain.getArg(24)),
+            keys[Navigation.SEARCH]?.let { (chain.getArg(12) as? Map<*, *>)?.containsKey(it) } == true,
             selected, options.requiresOwnRow(slots, selected),
         )
     }
@@ -243,7 +251,7 @@ internal class XNavigation(
                 id == Navigation.POST -> host.composePost.invoke(checkNotNull(model.post.get()))
                 id == Navigation.SEARCH -> when (options.searchDestination) {
                     SearchDestination.EXPLORE -> openExplore()
-                    SearchDestination.HISTORY -> if (!openHistory()) SearchTitle.showDirectInput(view.context) else Unit
+                    SearchDestination.HISTORY -> if (!openHistory()) SearchTitle.unavailable(view.context) else Unit
                     SearchDestination.DIRECT -> SearchTitle.showDirectInput(view.context)
                 }
                 else -> host.click.invoke(checkNotNull(model.tap.get()), model.keys.getValue(id))

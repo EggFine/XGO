@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -22,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.eggfine.shadow.ui.GlassStroke
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.ShadowDivider
+import com.eggfine.shadow.ui.ShadowDisclosure
 import com.eggfine.shadow.ui.ShadowDimensions
 import com.eggfine.shadow.ui.ShadowGlass
 import com.eggfine.shadow.ui.ShadowHero
@@ -32,6 +37,7 @@ import com.eggfine.shadow.ui.ShadowSwitchRow
 import com.eggfine.shadow.ui.ShadowText
 import com.eggfine.shadow.ui.ShadowNavigation
 import com.eggfine.shadow.ui.ShadowPage
+import com.eggfine.shadow.ui.ShadowPageHeader
 import androidx.compose.ui.unit.Dp
 
 @Composable
@@ -73,8 +79,7 @@ internal fun XgoScreen(
                             Modifier.verticalScroll(mainScroll).padding(horizontal = ShadowDimensions.pageInset)
                                 .padding(top = 8.dp, bottom = clearance),
                         ) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                ShadowText("XGO", Modifier.weight(1f).padding(start = 4.dp), style = Shadow.type.title)
+                            ShadowPageHeader("XGO") {
                                 GlyphButton(Glyph.REFRESH, R.string.refresh, onRefresh)
                             }
                             val (title, description) = when (snapshot?.status) {
@@ -177,16 +182,30 @@ private fun Value(text: String) {
 @Composable
 private fun About(modifier: Modifier, clearance: Dp, onRepository: (String) -> Unit) {
     Column(
-        modifier.padding(horizontal = ShadowDimensions.pageInset).padding(top = 18.dp, bottom = clearance),
+        modifier.padding(horizontal = ShadowDimensions.pageInset).padding(top = 6.dp, bottom = clearance),
     ) {
-        ShadowText(stringResource(R.string.about), Modifier.padding(start = 4.dp), style = Shadow.type.title)
+        ShadowPageHeader(stringResource(R.string.about))
         ShadowHero("XGO", "v${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, bottom = 4.dp)) { XMark(.35f) }
+        var openStep by rememberSaveable { mutableIntStateOf(0) }
         ShadowSection(stringResource(R.string.setup)) {
-            ShadowRow(stringResource(R.string.step1), subtitle = stringResource(R.string.step1_description))
-            ShadowDivider()
-            ShadowRow(stringResource(R.string.step2), subtitle = stringResource(R.string.step2_description))
-            ShadowDivider()
-            ShadowRow(stringResource(R.string.step3), subtitle = stringResource(R.string.step3_description))
+            val steps = listOf(
+                R.string.step1 to R.string.step1_description,
+                R.string.step2 to R.string.step2_description,
+                R.string.step3 to R.string.step3_description,
+            )
+            steps.forEachIndexed { i, (title, body) ->
+                if (i > 0) ShadowDivider()
+                ShadowDisclosure(
+                    title = stringResource(title),
+                    expanded = openStep == i,
+                    onExpandedChange = { openStep = if (it) i else -1 },
+                ) {
+                    ShadowText(
+                        stringResource(body), Modifier.padding(horizontal = 18.dp).padding(bottom = 16.dp),
+                        style = Shadow.type.label, color = Shadow.colors.muted,
+                    )
+                }
+            }
         }
         ShadowSection(stringResource(R.string.source), Modifier.padding(top = 24.dp)) {
             ShadowRow("XGO", onClick = { onRepository("XGO") }) { GlyphIcon(Glyph.ARROW, muted = true) }

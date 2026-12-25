@@ -102,8 +102,8 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
             else -> id
         }
         return when {
-            count > 0 -> "$name · $count"
-            unread -> "$name · " + if (zh) "未读" else "Unread"
+            count > 0 -> "$name, $count"
+            unread -> "$name, " + if (zh) "未读" else "Unread"
             else -> name
         }
     }

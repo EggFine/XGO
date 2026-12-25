@@ -96,17 +96,19 @@ internal class SearchTitle(context: Context) : EditText(context) {
         isLongClickable = direct
         showSoftInputOnFocus = direct
         setOnClickListener(if (open == null) null else OnClickListener {
-            if (!open()) {
-                // If X has no Explore handler, keep basic search usable.
-                setEntryAction(null)
-                requestFocus()
-                context.getSystemService(InputMethodManager::class.java)?.showSoftInput(this, 0)
-            }
+            if (!open()) unavailable(context)
         })
         isClickable = true
     }
 
     companion object {
+        fun unavailable(context: Context) {
+            val message = if (context.resources.configuration.locales[0].language == "zh") {
+                "X 暂时无法打开所选搜索页，请重试"
+            } else "X could not open this search page. Try again."
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+        }
+
         /** The bottom search icon also supports a direct, empty field. */
         fun showDirectInput(context: Context) {
             val dialog = Dialog(context)

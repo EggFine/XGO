@@ -3,22 +3,14 @@ package com.eggfine.xgo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eggfine.shadow.ui.*
@@ -72,11 +64,11 @@ internal fun Features(
         if (current == Section.HUB) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(homeScroll)
-                    .padding(horizontal = ShadowDimensions.pageInset).padding(top = 18.dp, bottom = clearance),
+                    .padding(horizontal = ShadowDimensions.pageInset).padding(top = 6.dp, bottom = clearance),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ShadowText(current.label(chinese), Modifier.padding(start = 4.dp), style = Shadow.type.title)
-                Finder(search)
+                ShadowPageHeader(current.label(chinese))
+                ShadowSearchField(search, stringResource(R.string.find_setting), stringResource(R.string.clear_query))
                 if (query.isNotBlank()) {
                     val found = rows.filter { it.matches(query) }
                     ShadowSection(stringResource(R.string.results, found.size)) {
@@ -84,27 +76,25 @@ internal fun Features(
                         SettingLinks(found, chinese) { open(it.page, it.id) }
                     }
                 } else {
-                    for (pair in listOf(Section.BAR to Section.DRAWER, Section.SEARCH to Section.ME)) {
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            for (section in listOf(pair.first, pair.second)) {
-                                val subtitle = when (section) {
-                                    Section.BAR -> stringResource(R.string.bar_summary, settings.navigation.slots(Navigation.hideOptions.keys.toList()).size)
-                                    Section.DRAWER -> stringResource(R.string.hidden_summary, settings.drawer.hidden.size)
-                                    Section.SEARCH -> rows.first { it.destination == settings.search }.label(chinese)
-                                    Section.ME -> if (settings.navigation.showMe) {
-                                        stringResource(R.string.pinned_summary, settings.drawer.pinned.size)
-                                    } else stringResource(R.string.me_disabled)
-                                    else -> ""
-                                }
-                                FeatureTile(section, section.label(chinese), subtitle, Modifier.weight(1f).fillMaxHeight()) {
-                                    open(section)
-                                }
-                            }
+                    val sections = listOf(Section.BAR, Section.DRAWER, Section.SEARCH, Section.ME)
+                    ShadowTileGrid(sections.size) { index, cell ->
+                        val section = sections[index]
+                        val count = rows.count { it.page == section && it.changed }
+                        val subtitle = when (section) {
+                            Section.BAR -> if (count > 0) stringResource(R.string.changed_count, count) else stringResource(R.string.bar_summary)
+                            Section.DRAWER -> if (count > 0) stringResource(R.string.hidden_summary, count) else stringResource(R.string.sidebar_summary)
+                            Section.SEARCH -> rows.first { it.destination == settings.search }.label(chinese)
+                            Section.ME -> if (settings.navigation.showMe) {
+                                stringResource(R.string.pinned_summary, settings.drawer.pinned.size)
+                            } else stringResource(R.string.me_disabled)
+                            else -> ""
                         }
+                        ShadowCategoryTile(
+                            section.label(chinese), subtitle, { open(section) }, cell, changed = count > 0,
+                        ) { FeaturePicture(section, settings) }
                     }
                     val changed = rows.count { it.changed }
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(ShadowDimensions.surfaceRadius))
-                        .background(Shadow.colors.surface)) {
+                    ShadowSurface {
                         ShadowRow(
                             title = Section.CHANGES.label(chinese),
                             onClick = { open(Section.CHANGES) },
@@ -127,37 +117,6 @@ internal fun Features(
             )
         }
     }
-}
-
-@Composable
-private fun Finder(search: TextFieldState) {
-    val colors = Shadow.colors
-    val focus = LocalFocusManager.current
-    BasicTextField(
-        state = search,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        textStyle = Shadow.type.body.copy(color = colors.ink),
-        cursorBrush = SolidColor(colors.ink),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        onKeyboardAction = { focus.clearFocus() },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .background(colors.surface, RoundedCornerShape(18.dp)),
-        decorator = { input ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                GlyphIcon(Glyph.FIND, muted = true)
-                Box(Modifier.weight(1f)) {
-                    if (search.text.isEmpty()) ShadowText(stringResource(R.string.find_setting), style = Shadow.type.label, color = colors.muted)
-                    input()
-                }
-                if (search.text.isNotEmpty()) GlyphButton(Glyph.CLEAR, R.string.clear_query) {
-                    search.edit { replace(0, length, "") }
-                }
-            }
-        },
-    )
 }
 
 @Composable
