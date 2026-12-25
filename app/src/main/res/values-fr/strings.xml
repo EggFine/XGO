@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">Personnalisez la navigation de X et vérifiez le module.</string>
+    <string name="module_description">Un module LSPosed pour personnaliser X (Twitter) sur Android.</string>
     <string name="checking">Vérification</string>
     <string name="disconnected">Hors ligne</string>
     <string name="disconnected_help">Activez XGO dans LSPosed et ajoutez X à son périmètre.</string>

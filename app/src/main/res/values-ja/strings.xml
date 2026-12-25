@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">X のナビゲーションを変更し、モジュールの状態を確認します。</string>
+    <string name="module_description">Android 版 X（Twitter）をカスタマイズする LSPosed モジュールです。</string>
     <string name="checking">確認中</string>
     <string name="disconnected">未接続</string>
     <string name="disconnected_help">LSPosed で XGO を有効にし、スコープで X を選択してください。</string>

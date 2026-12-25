@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">Navigation in X anpassen und Modulstatus prüfen.</string>
+    <string name="module_description">Ein LSPosed-Modul zur Anpassung von X (Twitter) auf Android.</string>
     <string name="checking">Wird geprüft</string>
     <string name="disconnected">Offline</string>
     <string name="disconnected_help">Aktiviere XGO in LSPosed und wähle X im Geltungsbereich aus.</string>

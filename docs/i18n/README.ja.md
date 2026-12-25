@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/ja/banner-dark.webp">
-  <img src="../images/ja/banner-light.webp" alt="XGO で X のナビゲーションをカスタマイズ" width="100%">
+  <img src="../images/ja/banner-light.webp" alt="XGO | Android 版 X をカスタマイズ" width="100%">
 </picture>
 
 [English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; **日本語** &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
@@ -12,7 +12,7 @@
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
 
-Android 版 X 向けの LSPosed モジュールです。タブを選び、検索欄をホーム上部に移動し、よく使うメニューをプロフィールにまとめられます。
+XGO は Android 版 X（Twitter）をカスタマイズする LSPosed モジュールです。現在は下部バー、サイドバー、検索の動作、プロフィールのショートカットを変更できます。
 
 **[インストール](#インストール)** &emsp; [主な機能](#主な機能) &emsp; [よくある質問](#よくある質問) &emsp; [ソースからビルド](#ソースからビルド) &emsp; [フィードバック](https://github.com/EggFine/XGO/issues/new)
 

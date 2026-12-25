@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/ko/banner-dark.webp">
-  <img src="../images/ko/banner-light.webp" alt="XGO로 Android용 X 탐색 메뉴 맞춤 설정" width="100%">
+  <img src="../images/ko/banner-light.webp" alt="XGO | Android용 X 맞춤 설정" width="100%">
 </picture>
 
 [English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; [日本語](README.ja.md) &ensp; **한국어** &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
@@ -12,7 +12,7 @@
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
 
-Android용 X를 위한 LSPosed 모듈입니다. 하단 탭을 고르고 검색창을 홈 상단으로 옮기거나, 자주 쓰는 메뉴를 내 프로필에 모아 두세요.
+XGO는 Android용 X(Twitter)를 맞춤 설정하는 LSPosed 모듈입니다. 현재 하단 바, 사이드바, 검색 방식, 프로필 바로가기를 변경할 수 있습니다.
 
 **[설치](#설치)** &emsp; [주요 기능](#주요-기능) &emsp; [자주 묻는 질문](#자주-묻는-질문) &emsp; [소스에서 빌드](#소스에서-빌드) &emsp; [의견 보내기](https://github.com/EggFine/XGO/issues/new)
 

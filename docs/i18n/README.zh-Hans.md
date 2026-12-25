@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/zh-Hans/banner-dark.webp">
-  <img src="../images/zh-Hans/banner-light.webp" alt="XGO 导航定制" width="100%">
+  <img src="../images/zh-Hans/banner-light.webp" alt="XGO，Android 版 X 客制化模块" width="100%">
 </picture>
 
 [English](../../README.md) &ensp; **简体中文** &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
@@ -12,7 +12,7 @@
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
 
-为 Android 版 X 制作的 LSPosed 模块。精简底栏和侧栏，把搜索框移到首页顶部，常用菜单放到「我」。
+XGO 是面向 Android 版 X（Twitter）的 LSPosed 客制化模块。目前支持精简底栏和侧栏、调整搜索方式，以及在个人主页添加快捷入口。
 
 **[安装](#安装)** &emsp; [功能](#功能) &emsp; [常见问题](#常见问题) &emsp; [从源码构建](#从源码构建) &emsp; [反馈](https://github.com/EggFine/XGO/issues/new)
 

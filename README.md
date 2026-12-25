@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/banner-dark.webp">
-  <img src="docs/images/en/banner-light.webp" alt="XGO for Android" width="100%">
+  <img src="docs/images/en/banner-light.webp" alt="XGO | Customize X on Android" width="100%">
 </picture>
 
 **English** &ensp; [简体中文](docs/i18n/README.zh-Hans.md) &ensp; [日本語](docs/i18n/README.ja.md) &ensp; [한국어](docs/i18n/README.ko.md) &ensp; [Deutsch](docs/i18n/README.de.md) &ensp; [Français](docs/i18n/README.fr.md) &ensp; [العربية](docs/i18n/README.ar.md)
@@ -12,7 +12,7 @@
 <img src="docs/images/api.svg" alt="libxposed API 102">
 <img src="docs/images/x.svg" alt="X 12.54.2-prod.01">
 
-An LSPosed module for X on Android. Choose your tabs, move search to the top, and keep sidebar shortcuts on your profile.
+XGO is an LSPosed module for customizing X (Twitter) on Android. You can currently change the bottom bar, sidebar, search, and profile shortcuts.
 
 **[Installation](#installation)** &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build from source](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/XGO/issues/new)
 

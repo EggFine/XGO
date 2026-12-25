@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">Customize X navigation and check module status.</string>
+    <string name="module_description">An LSPosed module for customizing X (Twitter) on Android.</string>
     <string name="checking">Checking</string>
     <string name="disconnected">Offline</string>
     <string name="disconnected_help">Enable XGO in LSPosed and select X in its scope.</string>

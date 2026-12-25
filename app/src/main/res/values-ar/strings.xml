@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">تخصيص التنقل في X والتحقق من حالة الوحدة.</string>
+    <string name="module_description">وحدة LSPosed لتخصيص تطبيق X (تويتر) على أندرويد.</string>
     <string name="checking">جارٍ التحقق</string>
     <string name="disconnected">غير متصل</string>
     <string name="disconnected_help">فعّل XGO في LSPosed وحدد X ضمن نطاق الوحدة.</string>

@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/ar/banner-dark.webp">
-  <img src="../images/ar/banner-light.webp" alt="تخصيص التنقّل في تطبيق X على أندرويد باستخدام XGO" width="100%">
+  <img src="../images/ar/banner-light.webp" alt="XGO، خصّص تطبيق X على أندرويد" width="100%">
 </picture>
 
 [English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; **العربية**
@@ -12,7 +12,7 @@
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
 
-<p dir="rtl">وحدة LSPosed لتطبيق X على أندرويد. اختر التبويبات، وانقل البحث إلى أعلى الصفحة الرئيسية، وضع اختصارات القوائم في ملفك الشخصي.</p>
+<p dir="rtl">XGO وحدة LSPosed لتخصيص تطبيق X (تويتر) على أندرويد. يمكنك حاليًا تعديل الشريط السفلي والشريط الجانبي وطريقة البحث واختصارات الملف الشخصي.</p>
 
 **[التثبيت](#التثبيت)** &emsp; [الميزات](#الميزات) &emsp; [الأسئلة الشائعة](#الأسئلة-الشائعة) &emsp; [البناء من المصدر](#البناء-من-المصدر) &emsp; [إرسال ملاحظات](https://github.com/EggFine/XGO/issues/new)
 

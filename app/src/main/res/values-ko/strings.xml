@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">X 탐색 메뉴를 맞춤설정하고 모듈 상태를 확인합니다.</string>
+    <string name="module_description">Android용 X(Twitter)를 맞춤 설정하는 LSPosed 모듈입니다.</string>
     <string name="checking">확인 중</string>
     <string name="disconnected">연결 안 됨</string>
     <string name="disconnected_help">LSPosed에서 XGO를 켜고 적용 범위에 X를 추가하세요.</string>
