@@ -18,8 +18,7 @@ def metadata():
     # Only public module metadata belongs in the LSPosed repository.
     files = {
         "README.md": Path("docs/modules-repo.md").read_text(encoding="utf-8"),
-        "SUMMARY": ("面向 Android 版 X（Twitter）的 LSPosed 客制化模块\n"
-                    "LSPosed customization module for X (Twitter) on Android\n"),
+        "SUMMARY": "An LSPosed module for customizing X (Twitter) on Android\n",
         "SOURCE_URL": SOURCE + "\n",
     }
     for name, content in files.items():
