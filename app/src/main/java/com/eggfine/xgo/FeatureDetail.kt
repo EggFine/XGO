@@ -6,7 +6,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,7 +30,6 @@ internal fun DetailPage(
     rows: List<Setting>,
     settings: ModuleSettings,
     language: String,
-    enabled: Boolean,
     target: String?,
     note: Int,
     clearance: Dp,
@@ -45,13 +43,13 @@ internal fun DetailPage(
     val targetExtra = rows.any { it.id == target && it.drawerItem in DrawerItem.extra }
     var expanded by remember(page, target) { mutableStateOf(targetExtra) }
     val nav = settings.navigation
-    @Composable fun choice(row: Setting, hint: Int? = null, editable: Boolean = true) {
+    @Composable fun choice(row: Setting, hint: Int? = null) {
         val moved = row.id == Option.HIDE_SEARCH.key && nav.topSearch
         val subtitle = if (moved) R.string.search_moved else hint
         ShadowSwitchRow(
             row.label(language),
             checked = !moved && row.checked,
-            enabled = enabled && editable && !moved,
+            enabled = !moved,
             subtitle = subtitle?.let { stringResource(it) },
             modifier = Modifier.highlight(row.id == target),
             onCheckedChange = { onChange(row.update(it)) },
@@ -60,7 +58,12 @@ internal fun DetailPage(
     @Composable fun menuRows(items: List<DrawerItem>) {
         rows.filter { it.drawerItem in items }.forEachIndexed { i, entry ->
             if (i > 0) ShadowDivider()
-            choice(entry)
+            if (me) {
+                ShadowCheckboxRow(
+                    entry.label(language), entry.checked, { onChange(entry.update(it)) },
+                    modifier = Modifier.highlight(entry.id == target),
+                )
+            } else choice(entry)
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = ShadowDimensions.pageInset).padding(bottom = clearance)) {
@@ -69,12 +72,8 @@ internal fun DetailPage(
             modifier = Modifier.padding(vertical = 5.dp),
             navigation = { GlyphButton(Glyph.BACK, R.string.back_to_features, onBack) },
         ) {
-            if (rows.any { it.changed } && enabled) {
-                ShadowText(
-                    stringResource(R.string.restore), Modifier.shadowAction { confirm = true }
-                        .heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 14.dp),
-                    style = Shadow.type.label, color = Shadow.colors.accent,
-                )
+            if (rows.any { it.changed }) {
+                ShadowChip(stringResource(R.string.restore), emphasized = true) { confirm = true }
             }
         }
         if (confirm) {
@@ -106,16 +105,19 @@ internal fun DetailPage(
                     Caption(R.string.bar_availability)
                 }
                 Section.DRAWER -> {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        fun hide(entries: Set<DrawerItem>) {
-                            if (enabled) onChange(settings.copy(drawer = menu.copy(hidden = entries)))
-                        }
-                        ShadowButton(stringResource(R.string.drawer_common), Modifier.weight(1f), enabled = enabled) {
-                            hide(DrawerItem.entries.toSet() - DrawerItem.essentials)
-                        }
-                        ShadowButton(stringResource(R.string.drawer_all), Modifier.weight(1f), enabled = enabled) { hide(emptySet()) }
-                        ShadowButton(stringResource(R.string.drawer_none), Modifier.weight(1f), enabled = enabled) { hide(DrawerItem.entries.toSet()) }
-                    }
+                    ShadowButtonGroup(
+                        labels = listOf(R.string.drawer_common, R.string.drawer_all, R.string.drawer_none)
+                            .map { stringResource(it) },
+                        onClick = { action ->
+                            val all = DrawerItem.entries.toSet()
+                            val hidden = when (action) {
+                                0 -> all - DrawerItem.essentials
+                                1 -> emptySet()
+                                else -> all
+                            }
+                            onChange(settings.copy(drawer = menu.copy(hidden = hidden)))
+                        },
+                    )
                     ShadowSection(stringResource(R.string.drawer_caption)) { menuRows(DrawerItem.primary) }
                     Caption(R.string.drawer_tip)
                 }
@@ -126,11 +128,11 @@ internal fun DetailPage(
                     ShadowSurface {
                         ShadowRow(
                             stringResource(R.string.import_actions), subtitle = stringResource(R.string.import_description),
-                            onClick = if (enabled && menu.hidden.isNotEmpty()) ({
+                            onClick = if (menu.hidden.isNotEmpty()) ({
                                 onChange(settings.withShortcuts(menu.importHidden().pinned))
                             }) else null,
                         ) {
-                            ShadowText(stringResource(R.string.count_items, menu.hidden.size), style = Shadow.type.label, color = Shadow.colors.muted)
+                            ShadowChip(stringResource(R.string.count_items, menu.hidden.size))
                         }
                     }
                     if (menu.pinned.isNotEmpty()) {
@@ -140,8 +142,7 @@ internal fun DetailPage(
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                             ) {
                                 for (item in menu.pinned.sortedBy { it.ordinal }) {
-                                    ShadowText(item.label(language), Modifier.background(Shadow.colors.selected, CircleShape)
-                                        .padding(horizontal = 14.dp, vertical = 10.dp), style = Shadow.type.label)
+                                    ShadowChip(item.label(language))
                                 }
                             }
                         }
@@ -154,24 +155,20 @@ internal fun DetailPage(
                         choice(rows.first { it.id == Option.TOP_SEARCH.key }, R.string.bar_search_hint)
                     }
                     ShadowSection(stringResource(R.string.search_destination)) {
-                        Column(Modifier.selectableGroup()) {
-                            rows.filter { it.destination != null }.forEachIndexed { index, row ->
-                                if (index > 0) ShadowDivider()
-                                val summary = when (row.destination) {
+                        val modes = rows.filter { it.destination != null }
+                        ShadowOptionGroup(
+                            labels = modes.map { it.label(language) },
+                            selectedIndex = modes.indexOfFirst { it.checked },
+                            onSelected = { onChange(modes[it].update(true)) },
+                            subtitles = modes.map { row ->
+                                stringResource(when (row.destination) {
                                     SearchDestination.EXPLORE -> R.string.mode_trends
                                     SearchDestination.HISTORY -> R.string.mode_history
                                     else -> R.string.mode_direct
-                                }
-                                ShadowOptionRow(
-                                    title = row.label(language),
-                                    selected = row.checked,
-                                    enabled = enabled,
-                                    onSelect = { onChange(row.update(true)) },
-                                    modifier = Modifier.highlight(row.id == target),
-                                    subtitle = stringResource(summary),
-                                )
-                            }
-                        }
+                                })
+                            },
+                            itemModifier = { Modifier.highlight(modes[it].id == target) },
+                        )
                     }
                     if (!nav.topSearch && !nav.visible(Navigation.SEARCH)) Caption(R.string.search_missing)
                 }
@@ -233,7 +230,7 @@ private fun NavigationPreview(options: Navigation) {
             Box(Modifier.size(26.dp).background(colors.track, CircleShape))
             if (options.topSearch) {
                 Row(
-                    Modifier.fillMaxWidth(.78f).height(34.dp).background(colors.selected, CircleShape)
+                    Modifier.fillMaxWidth(.78f).height(34.dp).shadowInset()
                         .padding(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -274,9 +271,7 @@ private fun NavigationPreview(options: Navigation) {
         } else {
             AndroidView(
                 factory = ::NavigationBarView,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-                    .background(colors.selected.copy(alpha = .36f), CircleShape)
-                    .border(.75.dp, colors.stroke, CircleShape),
+                modifier = Modifier.fillMaxWidth().height(52.dp).shadowInset(26.dp),
                 update = { it.bind(items, "HOME", dark, glass = true, onTap = null) },
             )
         }

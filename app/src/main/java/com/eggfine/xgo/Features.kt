@@ -18,7 +18,6 @@ import com.eggfine.shadow.ui.*
 @Composable
 internal fun Features(
     snapshot: ModuleSnapshot?,
-    saving: Boolean,
     onSettings: (ModuleSettings) -> Unit,
     homeScroll: ScrollState,
     clearance: Dp,
@@ -54,7 +53,7 @@ internal fun Features(
         target = null
     }
     fun apply(next: ModuleSettings) {
-        if (saving || settings == next) return
+        if (settings == next) return
         if (live == null) preview = next else onSettings(next)
     }
 
@@ -101,7 +100,7 @@ internal fun Features(
                             leading = { GlyphIcon(Glyph.LAYERS) },
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ShadowText(stringResource(R.string.count_items, changed), color = Shadow.colors.muted, style = Shadow.type.label)
+                                ShadowChip(stringResource(R.string.count_items, changed), emphasized = changed > 0)
                                 GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp)
                             }
                         }
@@ -112,7 +111,7 @@ internal fun Features(
         } else {
             DetailPage(
                 current, rows.filter { if (current == Section.CHANGES) it.changed else it.page == current },
-                settings, language, !saving, target, note, clearance,
+                settings, language, target, note, clearance,
                 onBack = ::back, onLink = { open(it.page, it.id) }, onChange = ::apply,
             )
         }

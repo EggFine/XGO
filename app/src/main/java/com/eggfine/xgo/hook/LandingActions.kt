@@ -73,9 +73,12 @@ internal class LandingActions(private val type: (String) -> Class<*>) {
         }
     }
 
-    /** Prefer X's own action. Without tab gestures, follow its b0.h0 receiver chain. */
-    fun openHistory(tabSearch: (() -> Unit)? = null) {
-        if (tabSearch != null) {
+    /**
+     * X's tab long-press switches to Explore before b0.h0 opens the query. The
+     * Home header must push the same query on the active tab's own stack.
+     */
+    fun openHistory(fromTop: Boolean, tabSearch: (() -> Unit)? = null) {
+        if (!fromTop && tabSearch != null) {
             tabSearch()
             return
         }

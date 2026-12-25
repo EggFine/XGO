@@ -24,8 +24,8 @@ internal fun FeaturePicture(section: Section, settings: ModuleSettings) {
     val palette = Shadow.colors
     val accent = palette.accent
     val ink = palette.ink
-    val frame = lerp(palette.surface, ink, .25f)
-    val line = lerp(palette.surface, ink, .14f)
+    val frame = lerp(palette.surface, palette.muted, .54f)
+    val line = lerp(palette.surface, ink, .18f)
     val blue = lerp(palette.surface, accent, .18f)
     val paper = palette.surface
     val nav = settings.navigation

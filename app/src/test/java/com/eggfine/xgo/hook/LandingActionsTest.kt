@@ -64,7 +64,7 @@ class LandingActionsTest {
     @Test fun historyUsesAnEmptyNativeQueryAndNoProfileCommand() {
         val target = Surface()
         routes.attach(target, null)
-        routes.openHistory()
+        routes.openHistory(fromTop = true)
         val opened = target.f.opened as Search
         assertNull(opened.query)
         assertNull(opened.kind)
@@ -78,7 +78,7 @@ class LandingActionsTest {
     @Test fun historyResolvesTheInnerRouterOnTheRealTabControllerShape() {
         val tabs = Tabs(Surface())
         routes.attach(tabs, null)
-        routes.openHistory()
+        routes.openHistory(fromTop = false)
         assertEquals(15, (tabs.K.f.opened as Search).mask)
         assertEquals(0, tabs.K.drawer.opened)
     }
@@ -88,7 +88,7 @@ class LandingActionsTest {
         val current = Tabs(Surface())
         routes.attach(old, null)
         routes.attach(current, null)
-        routes.openHistory()
+        routes.openHistory(fromTop = true)
         assertNull(old.K.f.opened)
         assertEquals(15, (current.K.f.opened as Search).mask)
     }
@@ -97,12 +97,34 @@ class LandingActionsTest {
         val tabs = Tabs(Surface())
         routes.attach(tabs, null)
         var calls = 0
-        routes.openHistory { calls++ }
+        routes.openHistory(fromTop = false) { calls++ }
         assertEquals(1, calls)
         assertNull(tabs.K.f.opened)
     }
 
     @Test fun missingLandingIsReportedInsteadOfEnteringDirectMode() {
-        org.junit.Assert.assertThrows(IllegalStateException::class.java) { routes.openHistory() }
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) { routes.openHistory(fromTop = false) }
+    }
+
+    @Test fun topHistoryStaysInHomeEvenWhenExploreHasALongPressAction() {
+        val home = Tabs(Surface())
+        val explore = Tabs(Surface())
+        var active = home
+        routes.attach(active, null)
+        routes.openHistory(fromTop = true) {
+            active = explore
+            routes.attach(active, null)
+        }
+        assertEquals(home, active)
+        assertEquals(15, (home.K.f.opened as Search).mask)
+        assertNull(explore.K.f.opened)
+    }
+
+    @Test fun topHistoryNeverSwitchesTabsWhenNoRouterIsAvailable() {
+        var switched = false
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+            routes.openHistory(fromTop = true) { switched = true }
+        }
+        assertFalse(switched)
     }
 }

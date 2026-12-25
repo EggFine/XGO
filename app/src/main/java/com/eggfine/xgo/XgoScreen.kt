@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.eggfine.shadow.ui.GlassStroke
@@ -46,7 +45,6 @@ import androidx.compose.ui.unit.Dp
 @Composable
 internal fun XgoScreen(
     snapshot: ModuleSnapshot?,
-    saving: Boolean,
     page: Int,
     appearance: Int,
     onPage: (Int) -> Unit,
@@ -60,9 +58,6 @@ internal fun XgoScreen(
     val featureScroll = rememberScrollState()
     val aboutScroll = rememberScrollState()
     val labels = listOf(R.string.nav_home, R.string.nav_features, R.string.nav_about).map { stringResource(it) }
-    val language = AppLanguage.current(LocalContext.current)
-    var chooseLanguage by rememberSaveable { mutableStateOf(false) }
-    if (chooseLanguage) LanguageSheet { chooseLanguage = false }
     Box(
         Modifier.fillMaxSize().background(Shadow.colors.canvas).safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
@@ -78,7 +73,7 @@ internal fun XgoScreen(
         ) { clearance ->
             ShadowPage(page, Modifier.fillMaxSize()) { visible ->
                 when (visible) {
-                    1 -> Features(snapshot, saving, onSettings, featureScroll, clearance)
+                    1 -> Features(snapshot, onSettings, featureScroll, clearance)
                     2 -> About(Modifier.verticalScroll(aboutScroll), clearance, onRepository)
                     else -> {
                         Column(
@@ -110,7 +105,7 @@ internal fun XgoScreen(
                                     ShadowSwitchRow(
                                         title = stringResource(R.string.timing),
                                         checked = snapshot?.settings?.options?.contains(Option.TIMING) == true,
-                                        enabled = snapshot?.settings != null && !saving,
+                                        enabled = snapshot?.settings != null,
                                         onCheckedChange = { enabled ->
                                             snapshot?.settings?.let { onSettings(it.toggle(Option.TIMING, enabled)) }
                                         },
@@ -125,15 +120,10 @@ internal fun XgoScreen(
                                         labels = listOf(R.string.system, R.string.light, R.string.dark).map { stringResource(it) },
                                         selectedIndex = appearance,
                                         onSelected = onAppearance,
+                                        modifier = Modifier.padding(ShadowDimensions.controlInset),
                                     )
                                     ShadowDivider()
-                                    ShadowRow(
-                                        title = stringResource(R.string.language),
-                                        onClick = { chooseLanguage = true },
-                                    ) {
-                                        Value(language.autonym ?: stringResource(R.string.follow_system))
-                                        GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp)
-                                    }
+                                    LanguageSetting()
                                 }
                             }
                         }

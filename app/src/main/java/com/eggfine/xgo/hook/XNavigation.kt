@@ -137,7 +137,7 @@ internal class XNavigation(
         val nativeAction: (() -> Unit)? = if (model?.hasSearchGesture == true && callback != null && destination != null) {
             { host.click.invoke(callback, destination) }
         } else null
-        landing.openHistory(nativeAction)
+        landing.openHistory(fromTop = options.topSearch, tabSearch = nativeAction)
         true
     }.onFailure { event("history_unavailable reason=${it.javaClass.simpleName}") }.getOrDefault(false)
 

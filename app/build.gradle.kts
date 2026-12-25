@@ -9,8 +9,8 @@ android {
         applicationId = "com.eggfine.xgo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 10
-        versionName = "Canary 0.1.0"
+        versionCode = 11
+        versionName = "Canary 0.1.1"
     }
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
@@ -37,7 +37,7 @@ android {
     }
 }
 dependencies {
-    implementation("com.eggfine.shadow:shadow-ui:0.3.1")
+    implementation("com.eggfine.shadow:shadow-ui:0.4.0")
     implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")

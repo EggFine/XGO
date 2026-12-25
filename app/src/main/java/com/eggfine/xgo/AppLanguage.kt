@@ -3,15 +3,10 @@ package com.eggfine.xgo
 import android.app.LocaleManager
 import android.content.Context
 import android.os.LocaleList
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.eggfine.shadow.ui.ShadowDivider
-import com.eggfine.shadow.ui.ShadowOptionRow
-import com.eggfine.shadow.ui.ShadowSheet
+import com.eggfine.shadow.ui.ShadowSelectRow
 import java.util.Locale
 
 /** Keep in sync with res/xml/locales_config.xml. Android persists the app language. */
@@ -41,22 +36,13 @@ internal enum class AppLanguage(val tag: String?, val autonym: String?) {
 }
 
 @Composable
-internal fun LanguageSheet(onDismiss: () -> Unit) {
+internal fun LanguageSetting() {
     val context = LocalContext.current
-    val active = AppLanguage.current(context)
-    ShadowSheet(stringResource(R.string.language), stringResource(R.string.close), onDismiss) {
-        Column(Modifier.selectableGroup()) {
-            AppLanguage.entries.forEachIndexed { i, language ->
-                if (i > 0) ShadowDivider()
-                ShadowOptionRow(
-                    title = language.autonym ?: stringResource(R.string.follow_system),
-                    selected = language == active,
-                    onSelect = {
-                        onDismiss()
-                        if (active != language) language.applyTo(context)
-                    },
-                )
-            }
-        }
-    }
+    ShadowSelectRow(
+        title = stringResource(R.string.language),
+        labels = AppLanguage.entries.map { it.autonym ?: stringResource(R.string.follow_system) },
+        selectedIndex = AppLanguage.current(context).ordinal,
+        closeLabel = stringResource(R.string.close),
+        onSelected = { AppLanguage.entries[it].applyTo(context) },
+    )
 }

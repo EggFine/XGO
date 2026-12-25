@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         val service by (application as XgoApplication).service.collectAsStateWithLifecycle()
         var snapshot by remember(service) { mutableStateOf<ModuleSnapshot?>(null) }
         var page by rememberSaveable { mutableIntStateOf(0) }
-        var saving by remember { mutableStateOf(false) }
+        var pending by remember(service) { mutableStateOf<ModuleSettings?>(null) }
         var appearance by remember { mutableIntStateOf(preferences.getInt("mode", 0).coerceIn(0, 2)) }
         val dark = when (appearance) {
             1 -> false
@@ -55,7 +55,11 @@ class MainActivity : ComponentActivity() {
         }
         val scope = rememberCoroutineScope()
 
-        LaunchedEffect(service, revision) { snapshot = repository.read(service) }
+        LaunchedEffect(service, revision) {
+            val previous = snapshot
+            val fresh = repository.read(service)
+            if (snapshot === previous) snapshot = fresh
+        }
         LaunchedEffect(dark) {
             val bars = SystemBarStyle.auto(0, 0) { dark }
             enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
@@ -64,8 +68,7 @@ class MainActivity : ComponentActivity() {
 
         ShadowTheme(dark = dark) {
             XgoScreen(
-                snapshot = snapshot,
-                saving = saving,
+                snapshot = pending?.let { snapshot?.copy(settings = it) } ?: snapshot,
                 page = page,
                 appearance = appearance,
                 onPage = { page = it },
@@ -80,17 +83,21 @@ class MainActivity : ComponentActivity() {
                 },
                 onSettings = { updated ->
                     val connected = service
-                    if (connected != null && !saving) {
-                        saving = true
-                        scope.launch {
-                            try {
-                                val saved = repository.write(connected, updated)
-                                if (!saved) notifyUser(R.string.save_failed)
-                                if (saved && connected === service) {
-                                    snapshot = snapshot?.copy(settings = updated)
+                    if (connected != null && snapshot?.settings != null) {
+                        // Reflect taps immediately. Each commit contains the entire settings
+                        // snapshot, so rapid edits need only one writer and the latest value.
+                        val idle = pending == null
+                        pending = updated
+                        if (idle) scope.launch {
+                            while (connected === service) {
+                                val next = pending ?: break
+                                val saved = repository.write(connected, next)
+                                if (connected !== service) break
+                                if (saved) snapshot = snapshot?.copy(settings = next)
+                                if (pending == next) {
+                                    pending = null
+                                    if (!saved) notifyUser(R.string.save_failed)
                                 }
-                            } finally {
-                                saving = false
                             }
                         }
                     }
