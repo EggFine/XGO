@@ -54,6 +54,12 @@ internal class LandingActions(private val type: (String) -> Class<*>) {
         profileScreen.clear()
     }
 
+    fun currentDrawer(): Any = checkNotNull(drawer.invoke(checkNotNull(landing.get())))
+
+    fun openDrawerItem(item: Any) {
+        drawerClick.invoke(currentDrawer(), item)
+    }
+
     fun openProfile() {
         val current = checkNotNull(landing.get())
         val component = drawer.invoke(current)

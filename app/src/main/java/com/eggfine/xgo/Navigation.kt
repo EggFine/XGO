@@ -16,23 +16,36 @@ internal enum class Option(val key: String) {
     TIMING(XTarget.TIME_INITIALIZATION),
 }
 
-internal enum class SearchDestination { EXPLORE, DIRECT }
+internal enum class SearchDestination {
+    EXPLORE, HISTORY, DIRECT;
+
+    companion object {
+        fun restore(saved: String?, legacyHideTrends: Boolean, atTop: Boolean): SearchDestination =
+            entries.find { it.name == saved } ?: when {
+                !legacyHideTrends -> EXPLORE
+                atTop -> DIRECT
+                else -> HISTORY
+            }
+    }
+}
 
 internal data class Navigation(
     private val hidden: Set<String> = emptySet(),
     val centerPost: Boolean = false,
     val topSearch: Boolean = false,
     val showMe: Boolean = false,
-    val hideTrends: Boolean = false,
+    val searchDestination: SearchDestination = SearchDestination.EXPLORE,
+    val drawer: DrawerPreferences = DrawerPreferences(),
 ) {
-    val enabled get() = hidden.isNotEmpty() || centerPost || topSearch || showMe || hideTrends
-    val searchDestination get() = if (hideTrends) SearchDestination.DIRECT else SearchDestination.EXPLORE
+    val customSearch get() = searchDestination != SearchDestination.EXPLORE
+    val needsNavigation get() = hidden.isNotEmpty() || centerPost || topSearch || showMe || customSearch
+    val enabled get() = needsNavigation || drawer.hidden.isNotEmpty()
 
     fun visible(name: String) = name !in hidden && !(topSearch && name == SEARCH)
 
     /** X's sliding indicator expects at least two tabs and a valid selected index. */
     fun requiresOwnRow(slots: List<String>, selected: String): Boolean =
-        centerPost || showMe || (hideTrends && SEARCH in slots) || slots.size < 2 || selected !in slots
+        centerPost || showMe || (customSearch && SEARCH in slots) || slots.size < 2 || selected !in slots
 
     /** Work on a display list only. Hidden destinations remain routable inside X. */
     fun slots(tabs: List<String>): List<String> {
@@ -56,12 +69,17 @@ internal data class Navigation(
             "SPACES" to Option.HIDE_SPACES,
         )
 
-        fun from(options: Set<Option>) = Navigation(
+        fun from(
+            options: Set<Option>,
+            search: SearchDestination = SearchDestination.restore(null, Option.HIDE_TRENDS in options, Option.TOP_SEARCH in options),
+            drawer: DrawerPreferences = DrawerPreferences(),
+        ) = Navigation(
             hidden = hideOptions.filterValues { it in options }.keys,
             centerPost = Option.CENTER_POST in options,
             topSearch = Option.TOP_SEARCH in options,
             showMe = Option.SHOW_ME in options,
-            hideTrends = Option.HIDE_TRENDS in options,
+            searchDestination = search,
+            drawer = drawer,
         )
     }
 }

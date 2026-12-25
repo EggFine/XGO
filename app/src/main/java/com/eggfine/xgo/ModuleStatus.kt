@@ -9,7 +9,7 @@ internal data class ModuleSnapshot(
     val status: ModuleStatus,
     val framework: String? = null,
     val inScope: Boolean? = null,
-    val options: Set<Option>? = null,
+    val settings: ModuleSettings? = null,
     val build: Long? = null,
 )
 

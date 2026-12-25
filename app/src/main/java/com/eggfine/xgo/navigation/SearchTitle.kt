@@ -1,6 +1,7 @@
 package com.eggfine.xgo.navigation
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -12,17 +13,22 @@ import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.Window
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.eggfine.xgo.XTarget
 
 internal val Context.night: Boolean
     get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-/** The title opens X's Explore page unless direct input was requested. */
+/** Direct input is local until an explicit search, with no history provider. */
 @SuppressLint("AppCompatCustomView")
 internal class SearchTitle(context: Context) : EditText(context) {
+    private var submitted: (() -> Unit)? = null
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = context.dp(1.6f).toFloat()
@@ -32,9 +38,11 @@ internal class SearchTitle(context: Context) : EditText(context) {
     init {
         isSaveEnabled = false
         importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_FILTER
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_FILTER or
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         isSingleLine = true
-        imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+            EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         hint = if (resources.configuration.locales[0].language == "zh") "搜索 X" else "Search X"
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
         textSize = 15f
@@ -59,6 +67,7 @@ internal class SearchTitle(context: Context) : EditText(context) {
                     context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
                     clearFocus()
                     text.clear()
+                    submitted?.invoke()
                 } catch (_: android.content.ActivityNotFoundException) {
                     error = hint
                 } catch (_: SecurityException) {
@@ -79,7 +88,7 @@ internal class SearchTitle(context: Context) : EditText(context) {
         }
     }
 
-    fun setExploreAction(open: (() -> Boolean)?) {
+    fun setEntryAction(open: (() -> Boolean)?) {
         val direct = open == null
         isFocusable = direct
         isFocusableInTouchMode = direct
@@ -89,12 +98,51 @@ internal class SearchTitle(context: Context) : EditText(context) {
         setOnClickListener(if (open == null) null else OnClickListener {
             if (!open()) {
                 // If X has no Explore handler, keep basic search usable.
-                setExploreAction(null)
+                setEntryAction(null)
                 requestFocus()
                 context.getSystemService(InputMethodManager::class.java)?.showSoftInput(this, 0)
             }
         })
         isClickable = true
+    }
+
+    companion object {
+        /** The bottom search icon also supports a direct, empty field. */
+        fun showDirectInput(context: Context) {
+            val dialog = Dialog(context)
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+            val field = SearchTitle(context).apply { submitted = dialog::dismiss }
+            val container = LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                val padding = context.dp(12f)
+                setPadding(padding, padding, padding, padding)
+                background = GradientDrawable().apply {
+                    cornerRadius = context.dp(24f).toFloat()
+                    setColor(if (context.night) 0xFF101114.toInt() else Color.WHITE)
+                }
+                addView(field, LinearLayout.LayoutParams(0, context.dp(44f), 1f))
+                addView(TextView(context).apply {
+                    text = if (resources.configuration.locales[0].language == "zh") "搜索" else "Search"
+                    setTextColor(if (context.night) Color.WHITE else Color.BLACK)
+                    textSize = 15f
+                    setPadding(padding, 0, padding / 2, 0)
+                    gravity = Gravity.CENTER
+                    setOnClickListener { field.onEditorAction(EditorInfo.IME_ACTION_SEARCH) }
+                }, LinearLayout.LayoutParams(-2, context.dp(48f)))
+            }
+            dialog.setContentView(container)
+            dialog.setCanceledOnTouchOutside(true)
+            dialog.window?.apply {
+                setBackgroundDrawableResource(android.R.color.transparent)
+                setGravity(Gravity.TOP)
+                attributes = attributes.apply { y = context.dp(24f) }
+                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+            }
+            dialog.show()
+            dialog.window?.setLayout((context.resources.displayMetrics.widthPixels * .93f).toInt(), -2)
+            field.requestFocus()
+            field.post { context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, 0) }
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

@@ -60,7 +60,7 @@ class NavigationTest {
             for (placement in listOf(base, moved)) {
                 assertEquals(SearchDestination.EXPLORE, Navigation.from(placement).searchDestination)
                 val direct = Navigation.from(placement + Option.HIDE_TRENDS)
-                assertEquals(SearchDestination.DIRECT, direct.searchDestination)
+                assertEquals(if (Option.TOP_SEARCH in placement) SearchDestination.DIRECT else SearchDestination.HISTORY, direct.searchDestination)
                 assertEquals(Navigation.from(placement).slots(all), direct.slots(all))
             }
         }
@@ -73,7 +73,7 @@ class NavigationTest {
         assertEquals(Option.entries.size, Option.entries.map { it.key }.distinct().size)
         assertFalse(Navigation.from(setOf(Option.TIMING)).enabled)
         assertFalse(Navigation().showMe)
-        assertFalse(Navigation().hideTrends)
+        assertEquals(SearchDestination.EXPLORE, Navigation().searchDestination)
     }
 
     @Test fun filteringKeepsXsOwnRowWhenItHasAValidSelection() {
@@ -84,6 +84,6 @@ class NavigationTest {
         assertTrue(prefs.requiresOwnRow(listOf("DM"), "DM"))
         assertTrue(Navigation(showMe = true).requiresOwnRow(all, "HOME"))
         assertTrue(Navigation(centerPost = true).requiresOwnRow(all, "HOME"))
-        assertTrue(Navigation(hideTrends = true).requiresOwnRow(all, "HOME"))
+        assertTrue(Navigation(searchDestination = SearchDestination.DIRECT).requiresOwnRow(all, "HOME"))
     }
 }

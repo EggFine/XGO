@@ -78,16 +78,16 @@ class MainActivity : ComponentActivity() {
                     appearance = it
                     preferences.edit { putInt("mode", it) }
                 },
-                onOption = { option, enabled ->
+                onSettings = { updated ->
                     val connected = service
                     if (connected != null && !saving) {
                         saving = true
                         scope.launch {
                             try {
-                                val saved = repository.writeOption(connected, option, enabled)
-                                notifyUser(if (saved) R.string.restart else R.string.save_failed)
+                                val saved = repository.write(connected, updated)
+                                if (!saved) notifyUser(R.string.save_failed)
                                 if (saved && connected === service) {
-                                    snapshot = repository.read(connected)
+                                    snapshot = snapshot?.copy(settings = updated)
                                 }
                             } finally {
                                 saving = false

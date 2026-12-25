@@ -61,11 +61,20 @@ internal class XNavigation(
     private fun Class<*>.field(name: String) = getDeclaredField(name).apply { isAccessible = true }
 
     fun install() {
+        val drawer = DrawerHooks(host, landing, ::install, ::report)
+        if (options.drawer.hidden.isNotEmpty()) {
+            runCatching { drawer.filter(options.drawer.hidden) }.onFailure(::report)
+        }
+        if (!options.needsNavigation) {
+            ready.set(true)
+            event("drawer_installed")
+            return
+        }
         val root = host.target(
             MAIN, "h", 37, 0 to STATE, 13 to TAB, 15 to FUNCTION1, 16 to FUNCTION1,
             24 to FUNCTION0, 35 to COMPOSER, 36 to "int",
         )
-        if (options.showMe || options.hideTrends) {
+        if (options.showMe || options.customSearch) {
             val surface = host.target(
                 MAIN, "g", 14, 8 to TAB, 9 to "com.x.main.api.landing.a1",
                 10 to "com.x.navigation.xq", 12 to COMPOSER,
@@ -84,13 +93,20 @@ internal class XNavigation(
             )
             install(logo, "title") { chain ->
                 host.render(chain.getArg(3), chain.getArg(2), ::SearchTitle) { view ->
-                    (view as SearchTitle).setExploreAction(
-                        if (options.searchDestination == SearchDestination.EXPLORE) ::openExplore else null,
+                    (view as SearchTitle).setEntryAction(
+                        when (options.searchDestination) {
+                            SearchDestination.EXPLORE -> ::openExplore
+                            SearchDestination.HISTORY -> ::openHistory
+                            SearchDestination.DIRECT -> null
+                        },
                     )
                 }
                 if (renderedSearch.compareAndSet(false, true)) event("title_rendered")
                 null
             }
+        }
+        if (options.showMe && options.drawer.pinned.isNotEmpty()) {
+            runCatching { drawer.addProfileMenus(options.drawer.pinned) }.onFailure(::report)
         }
         installRows()
         if (options.centerPost) installPost()
@@ -109,6 +125,12 @@ internal class XNavigation(
         val destination = checkNotNull(model.keys[Navigation.SEARCH] ?: explore)
         landing.leaveProfile()
         host.click.invoke(checkNotNull(model.tap.get()), destination)
+        true
+    }.onFailure(::report).getOrDefault(false)
+
+    private fun openHistory(): Boolean = runCatching {
+        landing.leaveProfile()
+        landing.openDirectSearch()
         true
     }.onFailure(::report).getOrDefault(false)
 
@@ -211,7 +233,7 @@ internal class XNavigation(
         it.custom && it.tap.get() != null && (!options.centerPost || it.post.get() != null)
     }
 
-    private fun tap(id: String) {
+    private fun tap(id: String, view: NavigationBarView) {
         val model = binding ?: return
         if (id == Navigation.ME && model.selected == Navigation.ME) return
         runCatching {
@@ -219,8 +241,11 @@ internal class XNavigation(
             when {
                 id == Navigation.ME -> landing.openProfile()
                 id == Navigation.POST -> host.composePost.invoke(checkNotNull(model.post.get()))
-                id == Navigation.SEARCH && options.searchDestination == SearchDestination.DIRECT ->
-                    landing.openDirectSearch()
+                id == Navigation.SEARCH -> when (options.searchDestination) {
+                    SearchDestination.EXPLORE -> openExplore()
+                    SearchDestination.HISTORY -> if (!openHistory()) SearchTitle.showDirectInput(view.context) else Unit
+                    SearchDestination.DIRECT -> SearchTitle.showDirectInput(view.context)
+                }
                 else -> host.click.invoke(checkNotNull(model.tap.get()), model.keys.getValue(id))
             }
         }.onFailure(::report)
@@ -239,7 +264,7 @@ internal class XNavigation(
         val composer = chain.getArg(if (glass) 14 else 6)
         host.render(composer, null, ::NavigationBarView) { view ->
             (view as NavigationBarView).bind(
-                model.tabs, model.selected, view.context.night, glass, onTap = ::tap, onHold = ::hold,
+                model.tabs, model.selected, view.context.night, glass, onTap = { tap(it, view) }, onHold = ::hold,
             )
         }
         if (mounted.compareAndSet(false, true)) event(if (glass) "glass_rendered" else "classic_rendered")

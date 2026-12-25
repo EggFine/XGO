@@ -3,7 +3,7 @@ package com.eggfine.xgo.hook
 import android.app.Application
 import android.os.SystemClock
 import android.util.Log
-import com.eggfine.xgo.Navigation
+import com.eggfine.xgo.ModuleSettings
 import com.eggfine.xgo.Option
 import com.eggfine.xgo.XTarget
 import io.github.libxposed.api.XposedInterface
@@ -26,9 +26,10 @@ class XgoModule : XposedModule() {
         try {
             if (frameworkProperties and XposedInterface.PROP_CAP_REMOTE == 0L) return
             val prefs = getRemotePreferences(XTarget.SETTINGS)
-            val options = Option.entries.filterTo(mutableSetOf()) { prefs.getBoolean(it.key, false) }
-            val navigation = Navigation.from(options)
-            if (options.isEmpty()) return
+            val settings = ModuleSettings.read(prefs)
+            val options = settings.options
+            val navigation = settings.navigation
+            if (!navigation.enabled && Option.TIMING !in options) return
             val loader = param.classLoader
 
             val app = Class.forName(XTarget.APPLICATION, false, loader)

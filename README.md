@@ -2,25 +2,38 @@
 
 面向 Android 版 X 的独立 LSPosed 模块，也是 [shadow-ui](https://github.com/EggFine/shadow-ui) 的首个接入应用。
 
-0.3.0 支持逐项精简 X 的底栏。打开 XGO 的「功能」页即可预览，改动在完全重启 X 后生效。升级时沿用之前的 Grok、发帖和顶部搜索设置。
+0.4.0 把「功能」按改动位置分为底栏、侧栏、搜索和「我」。可以直接搜索设置、跳转并高亮目标，也能从「已修改」查看变更，逐页或一次恢复默认。
 
-| 设置 | 效果 |
+| 入口 | 功能 |
 | --- | --- |
-| 底栏项目 | 首页、搜索、Grok、通知、私信、社群和空间可分别关闭。保留 X 原有的项目顺序，社群和空间仅在 X 提供时出现。 |
-| 我 | 默认关闭。开启后在底栏末尾增加个人主页入口，调用 X 当前账号的个人资料命令。切换账号后由 X 解析新的主页。 |
-| 发帖按钮居中 | 把首页悬浮按钮移到底栏正中。关闭后恢复悬浮按钮。 |
-| 顶部搜索框 | 用搜索框替换首页标志，自动收起底栏搜索。关闭后恢复底栏搜索原先的显示设置。 |
-| 隐藏热搜 | 默认关闭，点击搜索进入 X 原生探索页查看热搜。开启后，顶部搜索框支持直接输入，底栏搜索会打开 X 的关键词输入页。 |
+| 底栏 | 分别显示或隐藏首页、搜索、Grok、通知、私信、社群和空间。支持发帖按钮居中，保留 X 原有的标签顺序。 |
+| 侧栏 | 按项精简侧栏，也可直接选择只留常用、全部显示、全部隐藏。常用项包含个人资料、历史、列表、设置和隐私、帮助中心、主题外观。 |
+| 搜索 | 选择搜索框的位置，以及点击后进入热点、历史记录或直接搜索。 |
+| 我 | 在底栏末尾增加个人主页入口。选择快捷菜单后，会启用「我」，并在本人资料下方加入一行横向滚动的快捷入口。 |
 
-启用「隐藏热搜」会跳过搜索入口处的探索页。热搜是否有内容由 X 提供。所有底栏项目均可关闭，若希望保留返回首页的直接入口，请保持「首页」开启。
+### 把隐藏的侧栏项目放到「我」
+
+1. 在「功能 → 侧栏」关闭想隐藏的菜单。可以先点「只留常用」。
+2. 进入「功能 → 我」，点击「导入侧栏隐藏项」，或直接选需要的快捷入口。
+3. 完全重启 X，点击底栏的「我」。侧栏隐藏和主页显示独立保存，导入是一次性合并，保留已有选择。
+
+仅展示 X 为当前账号提供的菜单。XGO 不读取其他用户的主页内容来生成快捷入口。配置页的侧栏「历史」与搜索历史是两个不同的入口。
+
+### 搜索方式
+
+- **热点**是新安装的默认设置，进入 X 的探索页。
+- **历史记录**打开 X 自己的搜索输入页，最近的搜索由 X 提供。
+- **直接搜索**只显示空白输入框。顶部可直接输入，底栏会弹出输入框。提交后由 X 展示结果。此选项不会清空 X 的历史，也不会阻止 X 自身记录搜索。
+
+开启顶部搜索会暂时收起底栏的搜索入口。升级时，旧版开启过「隐藏热搜」的用户会按原有行为迁移，顶部入口沿用直接搜索，底栏入口沿用历史记录。以后切换搜索位置不改变所选模式。
 
 <p>
-  <img src="docs/home-light.png" width="30%" alt="浅色首页">
-  <img src="docs/home-dark.png" width="30%" alt="深色首页">
-  <img src="docs/features.png" width="30%" alt="功能页布局预览">
+  <img src="docs/features.png" width="30%" alt="功能分类">
+  <img src="docs/drawer.png" width="30%" alt="侧栏设置">
+  <img src="docs/me.png" width="30%" alt="个人主页快捷菜单设置">
 </p>
 
-以上是 XGO 在 Android 16 模拟器上的截图。功能页使用示例导航数据展示开关效果。另见[搜索设置](docs/search.png)和[关于 XGO](docs/about-dark.png)。
+以上为 Android 16 模拟器中的 XGO 配置页。另见[搜索设置](docs/search.png)、[已修改](docs/changes.png)、[亮色首页](docs/home-light.png)、[暗色首页](docs/home-dark.png)和[关于 XGO](docs/about-dark.png)。
 
 ## 使用
 
@@ -30,15 +43,16 @@
 4. 保存后完全停止并重新打开 X。检查底栏和首页标题，点击加号只应进入编辑器。恢复时打开所需的原生标签，关闭额外功能并重启 X。如遇异常，在 LSPosed 中禁用 XGO 并重启 X。
 5. 如需测量，在首页开启「初始化计时」后重启 X。按 `XGO` 过滤框架日志，查找 `event=application_created duration_us=…`。单位为微秒，仅覆盖 `XApplication.onCreate()` 调用链。
 
-「已加载」仅表示框架报告 XGO 已载入 X 主进程。开关关闭、当前 X 版本入口不匹配或框架不支持远程配置时，都不会产生计时日志。启动时读取的远程偏好组为 `diagnostics`，计时键为 `time_application_on_create`。导航选项的键名见 [Navigation.kt](app/src/main/java/com/eggfine/xgo/Navigation.kt)。
+「已加载」仅表示框架报告 XGO 已载入 X 主进程。开关关闭、当前 X 版本入口不匹配或框架不支持远程配置时，都不会产生计时日志。启动时读取的远程偏好组为 `diagnostics`，计时键为 `time_application_on_create`。导航选项与菜单配置见 [Navigation.kt](app/src/main/java/com/eggfine/xgo/Navigation.kt) 和 [ModuleSettings.kt](app/src/main/java/com/eggfine/xgo/ModuleSettings.kt)。
 
 ## 兼容性
 
 - 设置应用包名为 `com.eggfine.xgo`。模块入口是 `com.eggfine.xgo.hook.XgoModule`，使用 `io.github.libxposed:api:102.0.0`（compileOnly）和 `io.github.libxposed:service:102.0.0`。
 - 作用域、入口及框架参数位于 [META-INF/xposed](app/src/main/resources/META-INF/xposed)。仅接受 X 主进程的首个包。没有系统级 Hook。
-- 已静态核对 X `12.54.2-prod.01`（312542001）的清单和 DEX，目标为 `com.x.android.XApplication.onCreate(): void`。新路由已核对方法签名，个人主页与热搜内容仍需在登录 X 的真机上验证。
+- 已静态核对 X `12.54.2-prod.01`（312542001）的清单和 DEX，目标为 `com.x.android.XApplication.onCreate(): void`。新路由已核对方法签名，侧栏过滤、本人资料页快捷菜单及原生搜索行为仍需在登录 X 的真机上验证。
 - 导航仅在上述 X 构建中启用。隐藏标签只影响显示，不删除 X 的底层目的地。普通布局用 X 的原生控件。加入发帖、「我」、直接搜索或原生选中项不可用时，XGO 将透明按钮行放入原容器。重绘的按钮行保留未读提示和普通标签的点击、长按回调，不提供原底栏的滑动选择或悬浮按钮扩展菜单。
-- 默认搜索通过 X 的探索标签回调打开。顶部直接输入时仅向 X 主 Activity 提交用户主动搜索的关键词。模块不保存或记录输入内容，也不会把个人资料复制到 XGO。
+- [DrawerHooks](app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) 过滤侧栏显示列表的副本。个人主页根据 X 自己的本人标记决定是否加入快捷菜单。点击时从当前账号的原始菜单解析目标，避免保留旧账号的菜单对象。
+- 模块不记录搜索词或读取历史列表。直接搜索仅在提交时把搜索词交给 X。
 - 框架日志中的 `navigation_installed` 表示已注册导航 Hook，`classic_rendered`、`glass_rendered` 和 `title_rendered` 可用于定位实际走到的布局分支。
 - 计时功能不采集账号、帖子、消息或参数，不添加联网权限。仓库不包含 X 的安装包、反编译文件或签名密钥。
 
@@ -62,4 +76,4 @@ Gradle 默认优先使用同级目录中的 `../shadow-ui`。没有同级工程�
 ./gradlew -PshadowUiPath=vendor/shadow-ui :app:assembleDebug :app:testDebugUnitTest
 ```
 
-单元测试覆盖主进程筛选、状态判断、2,048 种导航配置及居中布局。个人主页和直接搜索的调用已用测试替身验证。发布前还要检查压缩后的模块入口、两种外观、框架断连与开关在 X 重启后的实际行为。
+单元测试覆盖主进程筛选、2,048 种底栏配置、三种搜索模式、旧配置迁移、菜单过滤与导入、保存与重置。个人主页和原生搜索输入页的调用使用测试替身验证。

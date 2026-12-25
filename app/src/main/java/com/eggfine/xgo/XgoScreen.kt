@@ -45,7 +45,7 @@ internal fun XgoScreen(
     onOpenX: () -> Unit,
     onRepository: (String) -> Unit,
     onAppearance: (Int) -> Unit,
-    onOption: (Option, Boolean) -> Unit,
+    onSettings: (ModuleSettings) -> Unit,
 ) {
     val mainScroll = rememberScrollState()
     val featureScroll = rememberScrollState()
@@ -66,7 +66,7 @@ internal fun XgoScreen(
         ) { clearance ->
             ShadowPage(page, Modifier.fillMaxSize()) { visible ->
                 when (visible) {
-                    1 -> Features(snapshot, saving, onOption, Modifier.verticalScroll(featureScroll), clearance)
+                    1 -> Features(snapshot, saving, onSettings, featureScroll, clearance)
                     2 -> About(Modifier.verticalScroll(aboutScroll), clearance, onRepository)
                     else -> {
                         Column(
@@ -99,11 +99,13 @@ internal fun XgoScreen(
                                 ShadowSection(stringResource(R.string.diagnostics)) {
                                     ShadowSwitchRow(
                                         title = stringResource(R.string.timing),
-                                        checked = snapshot?.options?.contains(Option.TIMING) == true,
-                                        enabled = snapshot?.options != null && !saving,
-                                        onCheckedChange = { onOption(Option.TIMING, it) },
+                                        checked = snapshot?.settings?.options?.contains(Option.TIMING) == true,
+                                        enabled = snapshot?.settings != null && !saving,
+                                        onCheckedChange = { enabled ->
+                                            snapshot?.settings?.let { onSettings(it.toggle(Option.TIMING, enabled)) }
+                                        },
                                         subtitle = stringResource(
-                                            if (snapshot?.options == null) R.string.timing_unavailable else R.string.timing_help,
+                                            if (snapshot?.settings == null) R.string.timing_unavailable else R.string.timing_help,
                                         ),
                                         leading = { GlyphIcon(Glyph.TIMER) },
                                     )

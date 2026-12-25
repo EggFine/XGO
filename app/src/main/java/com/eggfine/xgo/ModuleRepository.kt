@@ -1,6 +1,5 @@
 package com.eggfine.xgo
 
-import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import io.github.libxposed.service.HookedTarget
 import io.github.libxposed.service.XposedService
@@ -33,24 +32,19 @@ internal class ModuleRepository(private val packages: PackageManager) {
                 }
             }.getOrDefault(ModuleStatus.UNKNOWN)
         } else null
-        val options = runCatching {
+        val settings = runCatching {
             if (api != null && api >= 102 && service.frameworkProperties and XposedService.PROP_CAP_REMOTE != 0L) {
                 val prefs = service.getRemotePreferences(XTarget.SETTINGS)
-                Option.entries.filterTo(mutableSetOf()) { prefs.getBoolean(it.key, false) }
+                ModuleSettings.read(prefs)
             } else null
         }.getOrNull()
 
         ModuleSnapshot(
-            version, resolveStatus(true, api, scoped, running), name, scoped, options, client?.longVersionCode,
+            version, resolveStatus(true, api, scoped, running), name, scoped, settings, client?.longVersionCode,
         )
     }
 
-    // The KTX edit extension discards the remote commit result needed for error reporting.
-    @SuppressLint("UseKtx")
-    suspend fun writeOption(service: XposedService, option: Option, enabled: Boolean): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            service.getRemotePreferences(XTarget.SETTINGS)
-                .edit().putBoolean(option.key, enabled).commit()
-        }.getOrDefault(false)
+    suspend fun write(service: XposedService, settings: ModuleSettings): Boolean = withContext(Dispatchers.IO) {
+        runCatching { settings.writeTo(service.getRemotePreferences(XTarget.SETTINGS)) }.getOrDefault(false)
     }
 }
