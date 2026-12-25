@@ -1,0 +1,128 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/de/banner-dark.webp">
+  <img src="../images/de/banner-light.webp" alt="XGO für Android" width="100%">
+</picture>
+
+[English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; **Deutsch** &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
+
+<img src="../images/xgo.svg" alt="XGO 0.5.0">
+<img src="../images/android.svg" alt="Android 13+">
+<img src="../images/api.svg" alt="libxposed API 102">
+<img src="../images/x.svg" alt="X 12.54.2-prod.01">
+
+Ein LSPosed-Modul für X auf Android. Wähle deine Tabs, verschiebe die Suche nach oben und lege häufig genutzte Menüs direkt in deinem Profil ab.
+
+**[Installation](#installation)** &emsp; [Funktionen](#funktionen) &emsp; [Häufige Fragen](#häufige-fragen) &emsp; [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen) &emsp; [Feedback](https://github.com/EggFine/XGO/issues/new)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/de/app-dark.webp">
+  <img src="../images/de/app-light.webp" alt="XGO mit Funktionsübersicht, Vorschau der unteren Leiste und drei Suchmodi" width="100%">
+</picture>
+
+<sub>Die Bilder zeigen den Vorschaumodus von XGO. Welche Tabs und Menüs X anbietet, hängt vom Konto ab.</sub>
+
+## Funktionen
+
+- **Untere Leiste** Blende Startseite, Suche, Grok, Mitteilungen, Nachrichten, Communitys und Spaces einzeln ein oder aus. Der Post-Button lässt sich mittig platzieren. Die übrigen Tabs behalten ihre Reihenfolge.
+- **Seitenleiste** Wähle einzelne Menüpunkte aus oder starte mit der Vorauswahl **Favoriten**. Du kannst auch alle Einträge auf einmal ein- oder ausblenden.
+- **Ich** Öffne dein Profil über einen zusätzlichen Tab am Ende der Leiste. Unter den Profilangaben ist Platz für Verknüpfungen, auch zu ausgeblendeten Menüpunkten.
+- **Suche** Lass die Suche in der unteren Leiste oder verschiebe sie an den oberen Rand der Startseite. Lege fest, was sich beim Antippen öffnet.
+
+### Was öffnet sich beim Tippen auf die Suche?
+
+| Modus | Ansicht |
+| :--- | :--- |
+| **Trends** | Die Entdecken-Seite von X mit aktuellen Themen. Bei einer Neuinstallation ist das die Standardeinstellung. |
+| **Suchverlauf** | Die Suchansicht von X mit den letzten Suchanfragen, sofern vorhanden. |
+| **Direktsuche** | Ein leeres Feld ohne Trends oder Verlauf. Erst beim Absenden erhält X deine Suchanfrage. |
+
+Die Suche oben blendet den Tab unten vorübergehend aus. Der Modus bleibt beim Verschieben erhalten. Die Direktsuche löscht keinen Verlauf. X kann weiterhin neue Suchanfragen speichern.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/de/more-dark.webp">
+  <img src="../images/de/more-light.webp" alt="Menüs der Seitenleiste, Verknüpfungen im Profil und geänderte Einstellungen" width="100%">
+</picture>
+
+### Ausgeblendete Menüs im Profil behalten
+
+1. Blende unter **Funktionen → Seitenleiste** die gewünschten Einträge aus.
+2. Tippe unter **Funktionen → Ich** auf **Ausgeblendete Menüs hinzufügen** oder wähle einzelne Verknüpfungen. Die erste Verknüpfung aktiviert den Tab **Ich**.
+3. Beende X vollständig, öffne die App erneut und tippe auf **Ich**. Der Import ergänzt vorhandene Verknüpfungen einmalig. Danach kannst du beide Listen unabhängig voneinander ändern.
+
+## Installation
+
+Du brauchst **Android 13 oder neuer** und **LSPosed mit libxposed API 102 und Unterstützung für Remote Preferences**. Die Navigation lässt sich derzeit nur in **X `12.54.2-prod.01`** (Build `312542001`) ändern.
+
+1. [Erstelle die APK](#aus-dem-quellcode-bauen), installiere `app-debug.apk` und öffne den LSPosed-Manager.
+2. Aktiviere XGO und wähle als Ziel ausschließlich X (`com.twitter.android`). Öffne XGO anschließend erneut.
+3. Wähle unter **Funktionen** die gewünschten Optionen. Bei bestehender Verbindung speichert XGO automatisch. Erzwinge das Beenden von X und öffne X erneut.
+
+> [!TIP]
+> In **Funktionen** führt die Suche direkt zur passenden Einstellung. **Änderungen** zeigt alle Anpassungen. **Zurücksetzen** gilt in einer Kategorie nur für diese Seite, unter **Änderungen** für alle Funktionseinstellungen.
+
+## Häufige Fragen
+
+<details>
+<summary><b>Warum sehe ich keine Änderungen?</b></summary>
+
+Im Vorschaumodus speichert XGO keine Änderungen. Prüfe die Build-Nummer von X, den Geltungsbereich, die Verbindung zu LSPosed und die Unterstützung für Remote Preferences. **Geladen** bestätigt nur, dass das Modul im Hauptprozess von X läuft. Falls X abstürzt, deaktiviere XGO in LSPosed und starte X neu.
+
+</details>
+
+<details>
+<summary><b>Warum sehe ich nur ein leeres Suchfeld?</b></summary>
+
+Wähle unter **Funktionen → Suche** den **Suchverlauf** und starte X neu. **Verlauf** in der Seitenleiste ist ein eigenes Menü. Wenn die Suchansicht von X nicht geöffnet werden kann, bittet XGO um einen neuen Versuch und protokolliert `history_unavailable`. XGO liest den Verlauf nicht aus und protokolliert keine Suchbegriffe.
+
+Wenn du in einer älteren Version Trends ausgeblendet hast, bleibt das Verhalten beim Update erhalten. Für das obere Feld gilt zunächst **Direktsuche**, für den unteren Tab **Suchverlauf**. Danach kannst du den Modus unabhängig von der Position ändern.
+
+</details>
+
+<details>
+<summary><b>Wie ändere ich die Sprache?</b></summary>
+
+Wähle unter **Start → Darstellung → Sprache** eine der sieben Sprachen oder **Wie System**. Verknüpfungen und Hinweise in X folgen der Sprache von X.
+
+</details>
+
+<details>
+<summary><b>Welche Gesten funktionieren in der angepassten Leiste?</b></summary>
+
+Wenn XGO eine eigene Schaltflächenleiste zeichnet, bleiben Ungelesen-Markierungen sowie kurzes und langes Tippen auf reguläre Tabs erhalten. Die Auswahl per Wischgeste und das aufklappbare Menü der schwebenden Schaltfläche entfallen in dieser Ansicht.
+
+</details>
+
+## Aus dem Quellcode bauen
+
+Installiere die Android SDK Platform 37.2 und ein JDK, das zum Gradle Wrapper passt. Unter Windows ersetzt du `./gradlew` durch `gradlew.bat`.
+
+```sh
+git clone --recurse-submodules https://github.com/EggFine/XGO.git
+cd XGO
+./gradlew -PshadowUiPath=vendor/shadow-ui :app:assembleDebug :app:testDebugUnitTest
+```
+
+Die APK liegt unter `app/build/outputs/apk/debug/app-debug.apk`. Bei einem vorhandenen Klon holt `git submodule update --init --recursive` die Submodule nach. Der Befehl oben verwendet die festgelegte Revision von shadow-ui. Ohne den Parameter bevorzugt Gradle einen lokalen Klon unter `../shadow-ui`.
+
+<details>
+<summary><b>Kompatibilität und Diagnose</b></summary>
+
+Manifest und Methodensignaturen wurden für diesen X-Build statisch geprüft. Seitenleiste, Profilverknüpfungen und die Suche von X müssen noch auf einem Gerät mit angemeldetem Konto geprüft werden. Die [Modulkonfiguration](../../app/src/main/resources/META-INF/xposed) beschränkt den Geltungsbereich auf X. Die Einstellungs-App fordert keine Internetberechtigung an.
+
+[XNavigation](../../app/src/main/java/com/eggfine/xgo/hook/XNavigation.kt) protokolliert die Registrierung der Hooks mit `navigation_installed`. Achte bei der unteren Leiste auf `classic_rendered` oder `glass_rendered` und beim oberen Suchfeld auf `title_rendered`. [DrawerHooks](../../app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) filtert eine Kopie der Menüliste.
+
+Aktiviere auf der Startseite **Startzeit messen** und starte X neu. Filtere das LSPosed-Protokoll nach `XGO`. Der Eintrag `event=application_created duration_us=…` misst nur die Dauer von `XApplication.onCreate()` in Mikrosekunden.
+
+Die Optionen findest du unter [Navigation](../../app/src/main/java/com/eggfine/xgo/Navigation.kt) und [Menüeinstellungen](../../app/src/main/java/com/eggfine/xgo/ModuleSettings.kt). Die Tests verwenden Testdoubles für Profil und Suche.
+
+</details>
+
+## Projekt und Unterstützung
+
+XGO ist ein unabhängiges Projekt ohne Verbindung zu X. Es nutzt [shadow-ui](https://github.com/EggFine/shadow-ui), [Jetpack Compose](https://github.com/androidx/androidx) und [libxposed](https://github.com/libxposed).
+
+Unter **Info → XGO unterstützen** stehen WeChat Pay, Alipay und USDT zur Auswahl. Du kannst den QR-Code in `Pictures/XGO` speichern oder die Binance-ID kopieren. XGO löst keine Überweisungen aus.

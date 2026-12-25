@@ -1,0 +1,128 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/zh-Hans/banner-dark.webp">
+  <img src="../images/zh-Hans/banner-light.webp" alt="XGO 导航定制" width="100%">
+</picture>
+
+[English](../../README.md) &ensp; **简体中文** &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
+
+<img src="../images/xgo.svg" alt="XGO 0.5.0">
+<img src="../images/android.svg" alt="Android 13+">
+<img src="../images/api.svg" alt="libxposed API 102">
+<img src="../images/x.svg" alt="X 12.54.2-prod.01">
+
+为 Android 版 X 制作的 LSPosed 模块。精简底栏和侧栏，把搜索框移到首页顶部，常用菜单放到「我」。
+
+**[安装](#安装)** &emsp; [功能](#功能) &emsp; [常见问题](#常见问题) &emsp; [从源码构建](#从源码构建) &emsp; [反馈](https://github.com/EggFine/XGO/issues/new)
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/zh-Hans/app-dark.webp">
+  <img src="../images/zh-Hans/app-light.webp" alt="XGO 功能分类、底栏预览和三种搜索方式" width="100%">
+</picture>
+
+<sub>图中是 XGO 的设置预览。X 实际提供哪些标签和菜单，取决于当前账号。</sub>
+
+## 功能
+
+- **底栏** 首页、搜索、Grok、通知、私信、社群和空间都能单独隐藏。支持把发帖按钮放在中间，其他标签保持原有顺序。
+- **侧栏** 逐项开关菜单，或一键选择「只留常用」「全部显示」「全部隐藏」。
+- **我** 在底栏末尾加一个个人主页入口。资料下方可以放一排横向滚动的快捷菜单，隐藏的侧栏项目也能放进来。
+- **搜索** 放在底栏，或移到首页顶部。点击后打开什么页面，由你选择。
+
+### 点击搜索后会看到什么？
+
+| 模式 | 打开的内容 |
+| :--- | :--- |
+| **热点** | 进入 X 的探索页，显示热门话题。新安装时默认选中。 |
+| **历史记录** | 打开 X 原生搜索页，显示 X 提供的最近搜索。 |
+| **直接搜索** | 从空白输入框开始，不显示热点和历史。提交后由 X 展示结果。 |
+
+搜索框移到顶部后，底栏的搜索入口会暂时收起。切回底栏时恢复之前的显示设置，搜索模式保持不变。直接搜索不会清空历史，X 仍可能记录新的搜索。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/zh-Hans/more-dark.webp">
+  <img src="../images/zh-Hans/more-light.webp" alt="侧栏菜单、个人主页的快捷入口和已修改的设置" width="100%">
+</picture>
+
+### 把隐藏的侧栏菜单放到「我」
+
+1. 进入「功能 → 侧栏」，关闭想隐藏的菜单。
+2. 打开「功能 → 我」，点「导入侧栏隐藏项」，也可以单独勾选。添加快捷入口会自动启用「我」。
+3. 完全停止并重新打开 X，点击底栏的「我」。导入只合并一次，保留已有选择，之后两边可以独立调整。
+
+## 安装
+
+需要 **Android 13 或更高版本**，以及支持 **libxposed API 102 和远程偏好设置的 LSPosed**。当前导航功能仅适配 **X `12.54.2-prod.01`**（版本号 `312542001`）。
+
+1. [从源码构建](#从源码构建)并安装 `app-debug.apk`，打开 LSPosed 管理器。
+2. 启用 XGO，作用域只勾选 X（`com.twitter.android`），再重新打开 XGO。
+3. 在「功能」中选择想改的项目。连接正常时会自动保存，强行停止 X 再重新打开即可生效。
+
+> [!TIP]
+> 在「功能」里搜索设置名称，点结果可以直接跳到对应开关。「已修改」会列出所有改动。在分类页点「恢复默认」只重置本页，在「已修改」里点则重置全部功能设置。
+
+## 常见问题
+
+<details>
+<summary><b>设置改了，为什么 X 没变化？</b></summary>
+
+「仅预览」下可以试用控件，设置不会写入。请核对 X 的版本号、作用域、框架连接和远程配置支持。「已加载」只表示模块进入了 X 主进程。遇到闪退，可以在 LSPosed 中停用 XGO，再重启 X。
+
+</details>
+
+<details>
+<summary><b>为什么点搜索只看到空白输入框？</b></summary>
+
+在「功能 → 搜索」选择「历史记录」并重启 X。侧栏的「历史」是另一个入口。原生搜索页打开失败时，XGO 会提示重试并记录 `history_unavailable`。模块不读取历史列表，也不记录搜索词。
+
+如果旧版开启了「隐藏热搜」，升级时会沿用原有行为。顶部搜索框默认进入「直接搜索」，底栏入口默认进入「历史记录」。之后可以单独调整搜索模式。
+
+</details>
+
+<details>
+<summary><b>怎么切换语言？</b></summary>
+
+打开「首页 → 外观 → 语言」，可选七种语言或「跟随系统」。X 内的快捷菜单和提示跟随 X 的语言。
+
+</details>
+
+<details>
+<summary><b>改完底栏后，哪些手势还能用？</b></summary>
+
+当布局需要由 XGO 绘制按钮时，会保留未读提示和普通标签的点击、长按操作。这种布局暂不支持滑动选择和悬浮发帖按钮的展开菜单。
+
+</details>
+
+## 从源码构建
+
+准备 Android SDK Platform 37.2 和兼容 Gradle Wrapper 的 JDK。Windows 下将 `./gradlew` 换成 `gradlew.bat`。
+
+```sh
+git clone --recurse-submodules https://github.com/EggFine/XGO.git
+cd XGO
+./gradlew -PshadowUiPath=vendor/shadow-ui :app:assembleDebug :app:testDebugUnitTest
+```
+
+安装包在 `app/build/outputs/apk/debug/app-debug.apk`。已有仓库可运行 `git submodule update --init --recursive` 补齐子模块。上面的命令指定了项目锁定的 shadow-ui 版本，省略参数时 Gradle 优先使用同级目录的 `../shadow-ui`。
+
+<details>
+<summary><b>适配与排查</b></summary>
+
+已静态核对上述 X 版本的清单和方法签名，侧栏、主页快捷菜单和原生搜索仍需在登录 X 的真机上确认。[模块配置](../../app/src/main/resources/META-INF/xposed)将作用域限定为 X，XGO 设置应用没有申请联网权限。
+
+[XNavigation](../../app/src/main/java/com/eggfine/xgo/hook/XNavigation.kt) 注册完成后会记录 `navigation_installed`。`classic_rendered` 和 `glass_rendered` 分别对应普通底栏和玻璃底栏，`title_rendered` 对应顶部搜索框。[DrawerHooks](../../app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) 只过滤侧栏列表的副本。
+
+在首页打开「初始化计时」后重启 X。按 `XGO` 过滤框架日志，`event=application_created duration_us=…` 仅统计 `XApplication.onCreate()` 调用链耗时，单位为微秒。
+
+选项定义见[底栏导航](../../app/src/main/java/com/eggfine/xgo/Navigation.kt)和[菜单配置](../../app/src/main/java/com/eggfine/xgo/ModuleSettings.kt)。单元测试使用测试替身验证个人主页和搜索页面的调用。
+
+</details>
+
+## 项目与赞助
+
+XGO 是独立项目，与 X 官方无关。使用 [shadow-ui](https://github.com/EggFine/shadow-ui)、[Jetpack Compose](https://github.com/androidx/androidx) 和 [libxposed](https://github.com/libxposed) 开发。
+
+在「关于 → 赞助支持」可选微信支付、支付宝和 USDT。收款码可保存到 `Pictures/XGO`，币安 ID 可一键复制。XGO 不发起转账。
