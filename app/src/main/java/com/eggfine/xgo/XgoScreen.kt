@@ -34,7 +34,7 @@ import com.eggfine.shadow.ui.ShadowHero
 import com.eggfine.shadow.ui.ShadowRow
 import com.eggfine.shadow.ui.ShadowSection
 import com.eggfine.shadow.ui.ShadowSurface
-import com.eggfine.shadow.ui.ShadowSegments
+import com.eggfine.shadow.ui.ShadowAppearancePicker
 import com.eggfine.shadow.ui.ShadowSwitchRow
 import com.eggfine.shadow.ui.ShadowText
 import com.eggfine.shadow.ui.ShadowNavigation
@@ -116,11 +116,12 @@ internal fun XgoScreen(
                                     )
                                 }
                                 ShadowSection(stringResource(R.string.appearance)) {
-                                    ShadowSegments(
-                                        labels = listOf(R.string.system, R.string.light, R.string.dark).map { stringResource(it) },
+                                    ShadowAppearancePicker(
+                                        systemLabel = stringResource(R.string.system),
+                                        lightLabel = stringResource(R.string.light),
+                                        darkLabel = stringResource(R.string.dark),
                                         selectedIndex = appearance,
                                         onSelected = onAppearance,
-                                        modifier = Modifier.padding(ShadowDimensions.controlInset),
                                     )
                                     ShadowDivider()
                                     LanguageSetting()
