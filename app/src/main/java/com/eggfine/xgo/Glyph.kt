@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.shadowAction
 
-internal enum class Glyph { BACK, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER }
+internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER }
 
 @Composable
 internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
@@ -38,9 +38,21 @@ internal fun GlyphIcon(icon: Glyph, muted: Boolean = false) {
             drawLine(color, Offset(x1, y1), Offset(x2, y2), line.width, StrokeCap.Round)
         scale(size.width / 24f, pivot = Offset.Zero) {
             when (icon) {
-                Glyph.BACK -> {
-                    edge(14.5f, 5f, 7.5f, 12f)
-                    edge(7.5f, 12f, 14.5f, 19f)
+                Glyph.HOME -> {
+                    edge(3f, 10f, 12f, 2.8f)
+                    edge(12f, 2.8f, 21f, 10f)
+                    edge(3f, 10f, 4.5f, 20f)
+                    edge(21f, 10f, 19.5f, 20f)
+                    edge(4.5f, 20f, 19.5f, 20f)
+                    edge(10f, 15.5f, 14f, 15.5f)
+                }
+                Glyph.FEATURES -> {
+                    edge(2.5f, 7f, 6f, 7f)
+                    drawCircle(color, 2.8f, Offset(9f, 7f), style = line)
+                    edge(12f, 7f, 21.5f, 7f)
+                    edge(2.5f, 17f, 12f, 17f)
+                    drawCircle(color, 2.8f, Offset(15f, 17f), style = line)
+                    edge(18f, 17f, 21.5f, 17f)
                 }
                 Glyph.ABOUT -> {
                     drawCircle(color, 9f, Offset(12f, 12f), style = line)

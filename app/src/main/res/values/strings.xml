@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">A local LSPosed module for X. Optional initialization timing.</string>
+    <string name="module_description">Customize X navigation and check module status.</string>
     <string name="checking">Checking</string>
     <string name="disconnected">Offline</string>
     <string name="disconnected_help">Enable XGO in LSPosed and select X in its scope.</string>
@@ -21,7 +21,6 @@
     <string name="failed_help">Check the framework log for XGO and restart X.</string>
     <string name="about">About XGO</string>
     <string name="refresh">Refresh status</string>
-    <string name="back">Go back</string>
     <string name="environment">Environment</string>
     <string name="client">X client</string>
     <string name="missing">Not installed</string>
@@ -49,4 +48,19 @@
     <string name="step3_description">The switch is off by default. Restart X after a change. Filter the framework log for XGO. Only XApplication.onCreate time is measured, in microseconds.</string>
     <string name="source">Source code</string>
     <string name="no_browser">No browser available</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_features">Features</string>
+    <string name="nav_about">About</string>
+    <string name="bar_title">Navigation</string>
+    <string name="bar_preview">Preview</string>
+    <string name="bar_preview_note">Preview only. Connect XGO to a supported framework to save changes.</string>
+    <string name="bar_unsupported">Preview only. This layout supports X 12.54.2-prod.01.</string>
+    <string name="bar_note">Restart X after saving. The preview uses the default tab order.</string>
+    <string name="bar_hide_grok">Hide Grok</string>
+    <string name="bar_hide_grok_hint">Remove Grok from the bottom bar.</string>
+    <string name="bar_compose">Center the post button</string>
+    <string name="bar_compose_hint">Move the floating home button into the bottom bar.</string>
+    <string name="bar_search">Search at the top</string>
+    <string name="bar_search_hint">Replace the home logo with a search field and remove Search from the bottom bar.</string>
+    <string name="bar_search_preview">Search X</string>
 </resources>

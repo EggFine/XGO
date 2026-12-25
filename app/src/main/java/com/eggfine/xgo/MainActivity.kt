@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
     private fun App() {
         val service by (application as XgoApplication).service.collectAsStateWithLifecycle()
         var snapshot by remember(service) { mutableStateOf<ModuleSnapshot?>(null) }
-        var detail by rememberSaveable { mutableStateOf(false) }
+        var page by rememberSaveable { mutableIntStateOf(0) }
         var saving by remember { mutableStateOf(false) }
         var appearance by remember { mutableIntStateOf(preferences.getInt("mode", 0).coerceIn(0, 2)) }
         val dark = when (appearance) {
@@ -60,15 +60,15 @@ class MainActivity : ComponentActivity() {
             val bars = SystemBarStyle.auto(0, 0) { dark }
             enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         }
-        BackHandler(enabled = detail) { detail = false }
+        BackHandler(enabled = page != 0) { page = 0 }
 
         ShadowTheme(dark = dark) {
             XgoScreen(
                 snapshot = snapshot,
                 saving = saving,
-                detail = detail,
+                page = page,
                 appearance = appearance,
-                onDetail = { detail = it },
+                onPage = { page = it },
                 onRefresh = { revision++ },
                 onOpenX = { open(packageManager.getLaunchIntentForPackage(XTarget.PACKAGE), R.string.launch_failed) },
                 onRepository = { name ->
@@ -78,15 +78,17 @@ class MainActivity : ComponentActivity() {
                     appearance = it
                     preferences.edit { putInt("mode", it) }
                 },
-                onTiming = { enabled ->
+                onOption = { option, enabled ->
                     val connected = service
                     if (connected != null && !saving) {
                         saving = true
                         scope.launch {
                             try {
-                                val saved = repository.writeTiming(connected, enabled)
+                                val saved = repository.writeOption(connected, option, enabled)
                                 notifyUser(if (saved) R.string.restart else R.string.save_failed)
-                                if (saved) revision++
+                                if (saved && connected === service) {
+                                    snapshot = repository.read(connected)
+                                }
                             } finally {
                                 saving = false
                             }

@@ -9,7 +9,8 @@ internal data class ModuleSnapshot(
     val status: ModuleStatus,
     val framework: String? = null,
     val inScope: Boolean? = null,
-    val timing: Boolean? = null,
+    val options: Set<Option>? = null,
+    val build: Long? = null,
 )
 
 // Scope is a configuration fact. Only a running target can confirm a loaded module.

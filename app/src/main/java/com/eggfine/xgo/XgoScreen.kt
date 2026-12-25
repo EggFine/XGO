@@ -29,90 +29,105 @@ import com.eggfine.shadow.ui.ShadowSection
 import com.eggfine.shadow.ui.ShadowSegments
 import com.eggfine.shadow.ui.ShadowSwitchRow
 import com.eggfine.shadow.ui.ShadowText
-import com.eggfine.shadow.ui.ShadowTransition
+import com.eggfine.shadow.ui.ShadowNavigation
+import com.eggfine.shadow.ui.ShadowPage
+import androidx.compose.ui.unit.Dp
 
 @Composable
 internal fun XgoScreen(
     snapshot: ModuleSnapshot?,
     saving: Boolean,
-    detail: Boolean,
+    page: Int,
     appearance: Int,
-    onDetail: (Boolean) -> Unit,
+    onPage: (Int) -> Unit,
     onRefresh: () -> Unit,
     onOpenX: () -> Unit,
     onRepository: (String) -> Unit,
     onAppearance: (Int) -> Unit,
-    onTiming: (Boolean) -> Unit,
+    onOption: (Option, Boolean) -> Unit,
 ) {
     val mainScroll = rememberScrollState()
+    val featureScroll = rememberScrollState()
+    val aboutScroll = rememberScrollState()
+    val labels = listOf(R.string.nav_home, R.string.nav_features, R.string.nav_about).map { stringResource(it) }
     Box(
         Modifier.fillMaxSize().background(Shadow.colors.canvas).safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        ShadowTransition(
-            showDetail = detail,
+        ShadowNavigation(
+            labels = labels,
+            selectedIndex = page,
+            onSelected = onPage,
+            icon = { index, active ->
+                GlyphIcon(listOf(Glyph.HOME, Glyph.FEATURES, Glyph.ABOUT)[index], muted = !active)
+            },
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-            main = {
-                Column(
-                    Modifier.verticalScroll(mainScroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 28.dp),
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        ShadowText("XGO", Modifier.weight(1f).padding(start = 4.dp), style = Shadow.type.title)
-                        GlyphButton(Glyph.REFRESH, R.string.refresh, onRefresh)
-                        GlyphButton(Glyph.ABOUT, R.string.about) { onDetail(true) }
-                    }
-                    val (title, description) = when (snapshot?.status) {
-                        null -> R.string.checking to null
-                        ModuleStatus.DISCONNECTED -> R.string.disconnected to R.string.disconnected_help
-                        ModuleStatus.INCOMPATIBLE -> R.string.incompatible to R.string.incompatible_help
-                        ModuleStatus.UNKNOWN -> R.string.unknown to R.string.unknown_help
-                        ModuleStatus.NO_SCOPE -> R.string.no_scope to R.string.no_scope_help
-                        ModuleStatus.WAITING -> R.string.waiting to R.string.waiting_help
-                        ModuleStatus.LOADED -> R.string.loaded to R.string.loaded_help
-                        ModuleStatus.STALE -> R.string.stale to R.string.stale_help
-                        ModuleStatus.RELOADING -> R.string.reloading to R.string.reloading_help
-                        ModuleStatus.FAILED -> R.string.failed to R.string.failed_help
-                    }
-                    ShadowHero(
-                        title = stringResource(title),
-                        description = description?.let { stringResource(it) }.orEmpty(),
-                        modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
-                    ) { XMark() }
-                    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Environment(snapshot, onOpenX)
-                        ShadowSection(stringResource(R.string.diagnostics)) {
-                            ShadowSwitchRow(
-                                title = stringResource(R.string.timing),
-                                checked = snapshot?.timing == true,
-                                enabled = snapshot?.timing != null && !saving,
-                                onCheckedChange = onTiming,
-                                subtitle = stringResource(
-                                    if (snapshot?.timing == null) R.string.timing_unavailable else R.string.timing_help,
-                                ),
-                                leading = { GlyphIcon(Glyph.TIMER) },
-                            )
-                        }
-                        ShadowSection(stringResource(R.string.appearance)) {
-                            ShadowSegments(
-                                labels = listOf(R.string.system, R.string.light, R.string.dark).map { stringResource(it) },
-                                selectedIndex = appearance,
-                                onSelected = onAppearance,
-                            )
+        ) { clearance ->
+            ShadowPage(page, Modifier.fillMaxSize()) { visible ->
+                when (visible) {
+                    1 -> Features(snapshot, saving, onOption, Modifier.verticalScroll(featureScroll), clearance)
+                    2 -> About(Modifier.verticalScroll(aboutScroll), clearance, onRepository)
+                    else -> {
+                        Column(
+                            Modifier.verticalScroll(mainScroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = clearance),
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                ShadowText("XGO", Modifier.weight(1f).padding(start = 4.dp), style = Shadow.type.title)
+                                GlyphButton(Glyph.REFRESH, R.string.refresh, onRefresh)
+                            }
+                            val (title, description) = when (snapshot?.status) {
+                                null -> R.string.checking to null
+                                ModuleStatus.DISCONNECTED -> R.string.disconnected to R.string.disconnected_help
+                                ModuleStatus.INCOMPATIBLE -> R.string.incompatible to R.string.incompatible_help
+                                ModuleStatus.UNKNOWN -> R.string.unknown to R.string.unknown_help
+                                ModuleStatus.NO_SCOPE -> R.string.no_scope to R.string.no_scope_help
+                                ModuleStatus.WAITING -> R.string.waiting to R.string.waiting_help
+                                ModuleStatus.LOADED -> R.string.loaded to R.string.loaded_help
+                                ModuleStatus.STALE -> R.string.stale to R.string.stale_help
+                                ModuleStatus.RELOADING -> R.string.reloading to R.string.reloading_help
+                                ModuleStatus.FAILED -> R.string.failed to R.string.failed_help
+                            }
+                            ShadowHero(
+                                title = stringResource(title),
+                                description = description?.let { stringResource(it) }.orEmpty(),
+                                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                            ) { XMark() }
+                            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                Environment(snapshot, onOpenX)
+                                ShadowSection(stringResource(R.string.diagnostics)) {
+                                    ShadowSwitchRow(
+                                        title = stringResource(R.string.timing),
+                                        checked = snapshot?.options?.contains(Option.TIMING) == true,
+                                        enabled = snapshot?.options != null && !saving,
+                                        onCheckedChange = { onOption(Option.TIMING, it) },
+                                        subtitle = stringResource(
+                                            if (snapshot?.options == null) R.string.timing_unavailable else R.string.timing_help,
+                                        ),
+                                        leading = { GlyphIcon(Glyph.TIMER) },
+                                    )
+                                }
+                                ShadowSection(stringResource(R.string.appearance)) {
+                                    ShadowSegments(
+                                        labels = listOf(R.string.system, R.string.light, R.string.dark).map { stringResource(it) },
+                                        selectedIndex = appearance,
+                                        onSelected = onAppearance,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            },
-            detail = { About(onBack = { onDetail(false) }, onRepository) },
-        )
+            }
+        }
     }
 }
 
 @Composable
-private fun XMark() {
+private fun XMark(fraction: Float = .46f) {
     ShadowGlass(
         front = GlassStroke(Offset(.31f, .23f), Offset(.69f, .77f), .097f),
         back = GlassStroke(Offset(.23f, .77f), Offset(.77f, .23f), .084f),
-        modifier = Modifier.fillMaxWidth(.46f).aspectRatio(1f),
+        modifier = Modifier.fillMaxWidth(fraction).aspectRatio(1f),
     )
 }
 
@@ -156,15 +171,12 @@ private fun Value(text: String) {
 }
 
 @Composable
-private fun About(onBack: () -> Unit, onRepository: (String) -> Unit) {
+private fun About(modifier: Modifier, clearance: Dp, onRepository: (String) -> Unit) {
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 28.dp),
+        modifier.padding(horizontal = 20.dp).padding(top = 18.dp, bottom = clearance),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.BACK, R.string.back, onBack)
-            ShadowText(stringResource(R.string.about), style = Shadow.type.title)
-        }
-        ShadowHero("XGO", "v${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, bottom = 12.dp)) { XMark() }
+        ShadowText(stringResource(R.string.about), Modifier.padding(start = 4.dp), style = Shadow.type.title)
+        ShadowHero("XGO", "v${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, bottom = 4.dp)) { XMark(.35f) }
         ShadowSection(stringResource(R.string.setup)) {
             ShadowRow(stringResource(R.string.step1), subtitle = stringResource(R.string.step1_description))
             ShadowDivider()

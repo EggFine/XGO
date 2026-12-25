@@ -3,6 +3,8 @@ package com.eggfine.xgo.hook
 import android.app.Application
 import android.os.SystemClock
 import android.util.Log
+import com.eggfine.xgo.Navigation
+import com.eggfine.xgo.Option
 import com.eggfine.xgo.XTarget
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
@@ -24,15 +26,32 @@ class XgoModule : XposedModule() {
         try {
             if (frameworkProperties and XposedInterface.PROP_CAP_REMOTE == 0L) return
             val prefs = getRemotePreferences(XTarget.SETTINGS)
-            if (!prefs.getBoolean(XTarget.TIME_INITIALIZATION, false)) return
+            val options = Option.entries.filterTo(mutableSetOf()) { prefs.getBoolean(it.key, false) }
+            val navigation = Navigation.from(options)
+            if (options.isEmpty()) return
+            val loader = param.classLoader
 
-            val app = Class.forName(XTarget.APPLICATION, false, param.classLoader)
+            val app = Class.forName(XTarget.APPLICATION, false, loader)
                 .asSubclass(Application::class.java)
             val method = app.getDeclaredMethod("onCreate")
             if (method.returnType != Void.TYPE) return
             hook(method).setId("xgo.application.onCreate")
                 .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
                 .intercept { chain ->
+                    if (navigation.enabled) {
+                        runCatching {
+                            val context = chain.thisObject as Application
+                            val version = context.packageManager.getPackageInfo(
+                                XTarget.PACKAGE, android.content.pm.PackageManager.PackageInfoFlags.of(0),
+                            ).longVersionCode
+                            if (version == XTarget.SUPPORTED_BUILD) {
+                                XNavigation(this, navigation, loader).install()
+                            } else report(Log.WARN, "event=unsupported_x_build")
+                        }.onFailure {
+                            report(Log.WARN, "event=navigation_skipped reason=${it.javaClass.simpleName}")
+                        }
+                    }
+                    if (Option.TIMING !in options) return@intercept chain.proceed()
                     val start = SystemClock.elapsedRealtimeNanos()
                     // Let X propagate its own exceptions. Never retry or replace its onCreate.
                     val result = chain.proceed()

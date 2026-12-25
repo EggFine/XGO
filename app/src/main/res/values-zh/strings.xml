@@ -1,5 +1,5 @@
 <resources>
-    <string name="module_description">适用于 X 的 LSPosed 模块，可选记录应用初始化耗时。</string>
+    <string name="module_description">自定义 X 导航布局，查看模块加载状态。</string>
     <string name="checking">检查中</string>
     <string name="disconnected">未连接</string>
     <string name="disconnected_help">在 LSPosed 中启用 XGO，并将 X 加入作用域。</string>
@@ -21,7 +21,6 @@
     <string name="failed_help">请在框架日志中查看 XGO 的加载错误。</string>
     <string name="about">关于 XGO</string>
     <string name="refresh">刷新状态</string>
-    <string name="back">返回</string>
     <string name="environment">运行环境</string>
     <string name="client">X 客户端</string>
     <string name="missing">未安装</string>
@@ -49,4 +48,19 @@
     <string name="step3_description">默认关闭，修改后请重启 X。在框架日志中搜索 XGO。计时范围仅为 XApplication.onCreate，单位为微秒。</string>
     <string name="source">源代码</string>
     <string name="no_browser">未找到可用的浏览器</string>
+    <string name="nav_home">首页</string>
+    <string name="nav_features">功能</string>
+    <string name="nav_about">关于</string>
+    <string name="bar_title">导航布局</string>
+    <string name="bar_preview">效果预览</string>
+    <string name="bar_preview_note">当前仅预览。连接支持远程配置的框架后即可保存。</string>
+    <string name="bar_unsupported">当前仅预览。此布局适用于 X 12.54.2-prod.01。</string>
+    <string name="bar_note">更改后请完全重启 X。预览使用默认标签顺序。</string>
+    <string name="bar_hide_grok">隐藏 Grok</string>
+    <string name="bar_hide_grok_hint">仅移除底栏中的 Grok 入口。</string>
+    <string name="bar_compose">发帖按钮居中</string>
+    <string name="bar_compose_hint">把首页悬浮发帖按钮移到底栏中央。</string>
+    <string name="bar_search">顶部搜索框</string>
+    <string name="bar_search_hint">用搜索框替换首页顶部标志，移除底栏搜索入口。</string>
+    <string name="bar_search_preview">搜索 X</string>
 </resources>
