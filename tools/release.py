@@ -76,12 +76,18 @@ def sha256(apk):
 
 def sign():
     name, code, tag = version()
+    # Windows text pipelines can add a UTF-8 BOM and a line ending to each secret.
+    for field in ("KEYSTORE_BASE64", "KEYSTORE_PASSWORD", "KEY_PASSWORD", "KEY_ALIAS"):
+        value = os.environ.get(field, "").removeprefix("\ufeff").rstrip("\r\n")
+        if not value or "\n" in value or "\r" in value:
+            raise SystemExit(f"Expected a single non-empty line in {field}")
+        os.environ[field] = value
     unsigned = OUTPUT / "apk/release/app-release-unsigned.apk"
     apk = DIST / ("XGO-" + name.replace(" ", "-") + ".apk")
     DIST.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as directory:
         key = Path(directory) / "release.p12"
-        key.write_bytes(base64.b64decode(os.environ.pop("KEYSTORE_BASE64").strip(), validate=True))
+        key.write_bytes(base64.b64decode(os.environ.pop("KEYSTORE_BASE64"), validate=True))
         subprocess.run([
             tool("apksigner"), "sign", "--ks", str(key), "--ks-key-alias", os.environ["KEY_ALIAS"],
             "--ks-pass", "env:KEYSTORE_PASSWORD", "--key-pass", "env:KEY_PASSWORD",
