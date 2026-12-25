@@ -1,0 +1,25 @@
+<resources>
+    <string name="close">Close</string>
+    <string name="follow_system">Follow system</string>
+    <string name="support_xgo">Support XGO</string>
+    <string name="wechat_alipay">WeChat / Alipay / USDT</string>
+    <string name="wechat_pay">WeChat Pay</string>
+    <string name="alipay">Alipay</string>
+    <string name="wechat_pay_qr_code">WeChat Pay QR code</string>
+    <string name="alipay_qr_code">Alipay QR code</string>
+    <string name="open_wechat">Open WeChat</string>
+    <string name="open_alipay">Open Alipay</string>
+    <string name="wechat_pay_qr_code_saved">WeChat Pay QR code saved to your gallery</string>
+    <string name="alipay_qr_code_saved_your_gallery">Alipay QR code saved to your gallery</string>
+    <string name="couldnt_save_qr_code_try_again">Couldn’t save the QR code. Try again</string>
+    <string name="wechat_isnt_installed">WeChat isn’t installed</string>
+    <string name="alipay_isnt_installed">Alipay isn’t installed</string>
+    <string name="save_qr_code_gallery">Save QR code to gallery</string>
+    <string name="binance_id">Binance ID</string>
+    <string name="binance_steps">In Binance Pay choose Send, enter this Binance ID as the recipient and pick USDT</string>
+    <string name="copy_binance_id">Copy ID</string>
+    <string name="binance_id_copied">Binance ID copied</string>
+    <string name="open_binance">Open Binance</string>
+    <string name="binance_isnt_installed">Binance isn’t installed</string>
+    <string name="language">Language</string>
+</resources>

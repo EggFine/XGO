@@ -1,0 +1,68 @@
+package com.eggfine.xgo
+
+/** X and XGO have separate resource namespaces. These short labels are used
+ * in both processes, always with the displaying context's locale. */
+internal enum class Label(
+    val en: String, val zh: String, val ja: String, val ko: String,
+    val de: String, val fr: String, val ar: String,
+) {
+    FEATURES("Features", "功能", "機能", "기능", "Funktionen", "Fonctions", "الميزات"),
+    BAR("Bottom bar", "底栏", "下部バー", "하단 바", "Untere Leiste", "Barre du bas", "الشريط السفلي"),
+    DRAWER("Sidebar", "侧栏", "サイドバー", "사이드바", "Seitenleiste", "Menu latéral", "الشريط الجانبي"),
+    SEARCH("Search", "搜索", "検索", "검색", "Suche", "Recherche", "البحث"),
+    ME("Me", "我", "自分", "나", "Ich", "Moi", "أنا"),
+    CHANGES("Changes", "已修改", "変更済み", "변경 사항", "Änderungen", "Modifications", "التغييرات"),
+    HOME("Home", "首页", "ホーム", "홈", "Startseite", "Accueil", "الرئيسية"),
+    POST("New post", "发帖", "ポストする", "게시하기", "Neuer Post", "Nouveau post", "منشور جديد"),
+    CENTER("Center the post button", "发帖按钮居中", "投稿ボタンを中央に配置", "게시 버튼 가운데 배치", "Post-Button zentrieren", "Centrer le bouton de publication", "توسيط زر النشر"),
+    NOTIFICATIONS("Notifications", "通知", "通知", "알림", "Mitteilungen", "Notifications", "الإشعارات"),
+    MESSAGES("Messages", "私信", "メッセージ", "쪽지", "Nachrichten", "Messages", "الرسائل"),
+    GROK("Grok", "Grok", "Grok", "Grok", "Grok", "Grok", "Grok"),
+    TOP_SEARCH("Search at the top", "顶部搜索框", "上部の検索欄", "상단 검색창", "Suchfeld oben", "Recherche en haut", "البحث في الأعلى"),
+    EXPLORE("Explore", "热点", "トレンド", "트렌드", "Trends", "Tendances", "المواضيع الرائجة"),
+    RECENT("Search history", "历史记录", "検索履歴", "검색 기록", "Suchverlauf", "Historique de recherche", "سجل البحث"),
+    DIRECT("Direct search", "直接搜索", "直接検索", "바로 검색", "Direktsuche", "Recherche directe", "البحث المباشر"),
+    SHOW_ME("Show Me in the bottom bar", "在底栏显示「我」", "下部バーに「自分」を表示", "하단 바에 ‘나’ 표시", "„Ich“ in der unteren Leiste", "Afficher « Moi » en bas", "إظهار «أنا» في الشريط السفلي"),
+    PROFILE("Profile", "个人资料", "プロフィール", "프로필", "Profil", "Profil", "الملف الشخصي"),
+    PREMIUM("Premium", "Premium", "プレミアム", "프리미엄", "Premium", "Premium", "Premium"),
+    CALLS("Calls", "通话", "通話", "통화", "Anrufe", "Appels", "المكالمات"),
+    COMMUNITIES("Communities", "社群", "コミュニティ", "커뮤니티", "Communitys", "Communautés", "المجتمعات"),
+    HISTORY("History", "历史", "履歴", "기록", "Verlauf", "Historique", "السجل"),
+    LISTS("Lists", "列表", "リスト", "리스트", "Listen", "Listes", "القوائم"),
+    SPACES("Spaces", "空间", "スペース", "스페이스", "Spaces", "Spaces", "المساحات"),
+    STUDIO("Creator Studio", "创作者工作室", "クリエイタースタジオ", "크리에이터 스튜디오", "Creator Studio", "Studio de création", "استوديو المبدعين"),
+    GROK_BOT("Grok Bot", "Grok Bot", "Grok Bot", "Grok Bot", "Grok Bot", "Grok Bot", "Grok Bot"),
+    SETTINGS("Settings and privacy", "设置和隐私", "設定とプライバシー", "설정 및 개인정보", "Einstellungen und Datenschutz", "Paramètres et confidentialité", "الإعدادات والخصوصية"),
+    HELP("Help Center", "帮助中心", "ヘルプセンター", "고객센터", "Hilfe-Center", "Centre d’assistance", "مركز المساعدة"),
+    THEME("Display", "主题外观", "表示設定", "화면 표시", "Anzeige", "Affichage", "العرض"),
+    ARTICLES("Articles", "文章", "記事", "아티클", "Artikel", "Articles", "المقالات"),
+    NOTES("Community Notes", "社群附注", "コミュニティノート", "커뮤니티 노트", "Community Notes", "Notes de la Communauté", "ملاحظات المجتمع"),
+    SPORTS("Sports", "体育", "スポーツ", "스포츠", "Sport", "Sports", "الرياضة"),
+    ANALYTICS("Analytics", "数据分析", "アナリティクス", "애널리틱스", "Statistiken", "Statistiques", "التحليلات"),
+    REQUESTS("Follow requests", "关注请求", "フォローリクエスト", "팔로우 요청", "Follower-Anfragen", "Demandes d’abonnement", "طلبات المتابعة"),
+    MONETIZATION("Monetization", "创收", "収益化", "수익 창출", "Monetarisierung", "Monétisation", "تحقيق الأرباح"),
+    OFFLINE("Offline", "离线内容", "オフライン", "오프라인", "Offline", "Hors ligne", "بدون اتصال"),
+    BOOST("Boost", "推广", "プロモーション", "홍보", "Bewerben", "Promouvoir", "الترويج"),
+    FEEDBACK("Feedback", "反馈", "フィードバック", "의견 보내기", "Feedback", "Commentaires", "الملاحظات"),
+    UNREAD("Unread", "未读", "未読", "읽지 않음", "Ungelesen", "Non lu", "غير مقروء"),
+    SEARCH_X("Search X", "搜索 X", "Xを検索", "X 검색", "X durchsuchen", "Rechercher sur X", "بحث في X"),
+    UNAVAILABLE("Unavailable", "该入口暂不可用", "現在利用できません", "지금은 사용할 수 없습니다", "Zurzeit nicht verfügbar", "Indisponible pour le moment", "غير متاح حاليا"),
+    SEARCH_ERROR(
+        "X could not open this search page. Try again.", "X 暂时无法打开所选搜索页，请重试",
+        "検索画面を開けません。もう一度お試しください。", "검색 화면을 열 수 없습니다. 다시 시도하세요.",
+        "X konnte die Suchseite nicht öffnen. Bitte erneut versuchen.",
+        "X ne peut pas ouvrir cette page de recherche. Réessayez.", "تعذر فتح صفحة البحث في X. حاول مرة أخرى.",
+    );
+
+    fun text(language: String): String = when (language) {
+        "zh" -> zh
+        "ja" -> ja
+        "ko" -> ko
+        "de" -> de
+        "fr" -> fr
+        "ar" -> ar
+        else -> en
+    }
+
+    val searchTerms = listOf(en, zh, ja, ko, de, fr, ar).distinct().joinToString(" ")
+}

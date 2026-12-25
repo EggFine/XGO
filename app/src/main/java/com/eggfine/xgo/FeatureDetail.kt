@@ -30,7 +30,7 @@ internal fun DetailPage(
     page: Section,
     rows: List<Setting>,
     settings: ModuleSettings,
-    chinese: Boolean,
+    language: String,
     enabled: Boolean,
     target: String?,
     note: Int,
@@ -49,7 +49,7 @@ internal fun DetailPage(
         val moved = row.id == Option.HIDE_SEARCH.key && nav.topSearch
         val subtitle = if (moved) R.string.search_moved else hint
         ShadowSwitchRow(
-            row.label(chinese),
+            row.label(language),
             checked = !moved && row.checked,
             enabled = enabled && editable && !moved,
             subtitle = subtitle?.let { stringResource(it) },
@@ -65,7 +65,7 @@ internal fun DetailPage(
     }
     Column(Modifier.fillMaxSize().padding(horizontal = ShadowDimensions.pageInset).padding(bottom = clearance)) {
         ShadowPageHeader(
-            page.label(chinese),
+            page.label(language),
             modifier = Modifier.padding(vertical = 5.dp),
             navigation = { GlyphButton(Glyph.BACK, R.string.back_to_features, onBack) },
         ) {
@@ -140,7 +140,7 @@ internal fun DetailPage(
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                             ) {
                                 for (item in menu.pinned.sortedBy { it.ordinal }) {
-                                    ShadowText(item.label(chinese), Modifier.background(Shadow.colors.selected, CircleShape)
+                                    ShadowText(item.label(language), Modifier.background(Shadow.colors.selected, CircleShape)
                                         .padding(horizontal = 14.dp, vertical = 10.dp), style = Shadow.type.label)
                                 }
                             }
@@ -163,7 +163,7 @@ internal fun DetailPage(
                                     else -> R.string.mode_direct
                                 }
                                 ShadowOptionRow(
-                                    title = row.label(chinese),
+                                    title = row.label(language),
                                     selected = row.checked,
                                     enabled = enabled,
                                     onSelect = { onChange(row.update(true)) },
@@ -178,7 +178,7 @@ internal fun DetailPage(
                 Section.CHANGES -> {
                     ShadowSurface {
                         if (rows.isEmpty()) ShadowRow(stringResource(R.string.no_changes))
-                        else SettingLinks(rows, chinese, onLink)
+                        else SettingLinks(rows, language, onLink)
                     }
                 }
                 Section.HUB -> Unit

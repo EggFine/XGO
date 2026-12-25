@@ -1,0 +1,25 @@
+<resources>
+    <string name="close">Schließen</string>
+    <string name="follow_system">Wie System</string>
+    <string name="support_xgo">XGO unterstützen</string>
+    <string name="wechat_alipay">WeChat / Alipay / USDT</string>
+    <string name="wechat_pay">WeChat Pay</string>
+    <string name="alipay">Alipay</string>
+    <string name="wechat_pay_qr_code">QR-Code für WeChat Pay</string>
+    <string name="alipay_qr_code">QR-Code für Alipay</string>
+    <string name="open_wechat">WeChat öffnen</string>
+    <string name="open_alipay">Alipay öffnen</string>
+    <string name="wechat_pay_qr_code_saved">QR-Code für WeChat Pay in der Galerie gespeichert</string>
+    <string name="alipay_qr_code_saved_your_gallery">QR-Code für Alipay in der Galerie gespeichert</string>
+    <string name="couldnt_save_qr_code_try_again">QR-Code konnte nicht gespeichert werden. Noch einmal versuchen</string>
+    <string name="wechat_isnt_installed">WeChat ist nicht installiert</string>
+    <string name="alipay_isnt_installed">Alipay ist nicht installiert</string>
+    <string name="save_qr_code_gallery">QR-Code in Galerie speichern</string>
+    <string name="binance_id">Binance-ID</string>
+    <string name="binance_steps">In Binance Pay „Senden“ wählen, diese Binance-ID als Empfänger eingeben und USDT auswählen</string>
+    <string name="copy_binance_id">ID kopieren</string>
+    <string name="binance_id_copied">Binance-ID kopiert</string>
+    <string name="open_binance">Binance öffnen</string>
+    <string name="binance_isnt_installed">Binance ist nicht installiert</string>
+    <string name="language">Sprache</string>
+</resources>

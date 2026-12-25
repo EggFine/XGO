@@ -16,11 +16,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.eggfine.shadow.ui.GlassStroke
@@ -32,6 +34,7 @@ import com.eggfine.shadow.ui.ShadowGlass
 import com.eggfine.shadow.ui.ShadowHero
 import com.eggfine.shadow.ui.ShadowRow
 import com.eggfine.shadow.ui.ShadowSection
+import com.eggfine.shadow.ui.ShadowSurface
 import com.eggfine.shadow.ui.ShadowSegments
 import com.eggfine.shadow.ui.ShadowSwitchRow
 import com.eggfine.shadow.ui.ShadowText
@@ -57,6 +60,9 @@ internal fun XgoScreen(
     val featureScroll = rememberScrollState()
     val aboutScroll = rememberScrollState()
     val labels = listOf(R.string.nav_home, R.string.nav_features, R.string.nav_about).map { stringResource(it) }
+    val language = AppLanguage.current(LocalContext.current)
+    var chooseLanguage by rememberSaveable { mutableStateOf(false) }
+    if (chooseLanguage) LanguageSheet { chooseLanguage = false }
     Box(
         Modifier.fillMaxSize().background(Shadow.colors.canvas).safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
@@ -100,8 +106,7 @@ internal fun XgoScreen(
                                 modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
                             ) { XMark() }
                             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                                Environment(snapshot, onOpenX)
-                                ShadowSection(stringResource(R.string.diagnostics)) {
+                                Environment(snapshot, onOpenX) {
                                     ShadowSwitchRow(
                                         title = stringResource(R.string.timing),
                                         checked = snapshot?.settings?.options?.contains(Option.TIMING) == true,
@@ -121,6 +126,14 @@ internal fun XgoScreen(
                                         selectedIndex = appearance,
                                         onSelected = onAppearance,
                                     )
+                                    ShadowDivider()
+                                    ShadowRow(
+                                        title = stringResource(R.string.language),
+                                        onClick = { chooseLanguage = true },
+                                    ) {
+                                        Value(language.autonym ?: stringResource(R.string.follow_system))
+                                        GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp)
+                                    }
                                 }
                             }
                         }
@@ -132,7 +145,7 @@ internal fun XgoScreen(
 }
 
 @Composable
-private fun XMark(fraction: Float = .46f) {
+private fun XMark(fraction: Float = .44f) {
     ShadowGlass(
         front = GlassStroke(Offset(.31f, .23f), Offset(.69f, .77f), .097f),
         back = GlassStroke(Offset(.23f, .77f), Offset(.77f, .23f), .084f),
@@ -141,7 +154,11 @@ private fun XMark(fraction: Float = .46f) {
 }
 
 @Composable
-private fun Environment(snapshot: ModuleSnapshot?, onOpenX: () -> Unit) {
+private fun Environment(
+    snapshot: ModuleSnapshot?,
+    onOpenX: () -> Unit,
+    diagnostics: @Composable () -> Unit,
+) {
     val checking = stringResource(R.string.checking)
     val unknown = stringResource(R.string.unknown)
     ShadowSection(stringResource(R.string.environment)) {
@@ -171,6 +188,8 @@ private fun Environment(snapshot: ModuleSnapshot?, onOpenX: () -> Unit) {
                 false -> stringResource(R.string.unscoped)
             })
         }
+        ShadowDivider()
+        diagnostics()
     }
 }
 
@@ -181,11 +200,21 @@ private fun Value(text: String) {
 
 @Composable
 private fun About(modifier: Modifier, clearance: Dp, onRepository: (String) -> Unit) {
+    var support by rememberSaveable { mutableStateOf(false) }
+    if (support) SupportSheet { support = false }
     Column(
         modifier.padding(horizontal = ShadowDimensions.pageInset).padding(top = 6.dp, bottom = clearance),
     ) {
         ShadowPageHeader(stringResource(R.string.about))
         ShadowHero("XGO", "v${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, bottom = 4.dp)) { XMark(.35f) }
+        ShadowSurface(Modifier.padding(bottom = 18.dp)) {
+            ShadowRow(
+                stringResource(R.string.support_xgo),
+                subtitle = stringResource(R.string.wechat_alipay),
+                onClick = { support = true },
+                leading = { GlyphIcon(Glyph.HEART) },
+            ) { GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp) }
+        }
         var openStep by rememberSaveable { mutableIntStateOf(0) }
         ShadowSection(stringResource(R.string.setup)) {
             val steps = listOf(

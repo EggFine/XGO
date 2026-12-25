@@ -29,7 +29,6 @@
     <string name="scope">作用域</string>
     <string name="scoped">已勾选 X</string>
     <string name="unscoped">未勾选 X</string>
-    <string name="diagnostics">诊断</string>
     <string name="timing">初始化计时</string>
     <string name="timing_help">下次冷启动时，在框架日志中记录 X 初始化耗时。</string>
     <string name="timing_unavailable">连接支持远程配置的框架后可用。</string>

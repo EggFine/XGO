@@ -4,30 +4,30 @@ import android.annotation.SuppressLint
 import android.content.SharedPreferences
 
 /** Stable identifiers are saved. X's build-specific class names stay in the hook package. */
-internal enum class DrawerItem(val zh: String, val en: String) {
-    PROFILE("个人资料", "Profile"),
-    PREMIUM("Premium", "Premium"),
-    CALLS("通话", "Calls"),
-    COMMUNITIES("社群", "Communities"),
-    HISTORY("历史", "History"),
-    LISTS("列表", "Lists"),
-    SPACES("空间", "Spaces"),
-    STUDIO("创作者工作室", "Creator Studio"),
-    GROK_BOT("Grok Bot", "Grok Bot"),
-    SETTINGS("设置和隐私", "Settings and privacy"),
-    HELP("帮助中心", "Help Center"),
-    THEME("主题外观", "Display"),
-    ARTICLES("文章", "Articles"),
-    NOTES("社群附注", "Community Notes"),
-    SPORTS("体育", "Sports"),
-    ANALYTICS("数据分析", "Analytics"),
-    REQUESTS("关注请求", "Follow requests"),
-    MONETIZATION("创收", "Monetization"),
-    OFFLINE("离线内容", "Offline"),
-    BOOST("推广", "Boost"),
-    FEEDBACK("反馈", "Feedback");
+internal enum class DrawerItem(val title: Label) {
+    PROFILE(Label.PROFILE),
+    PREMIUM(Label.PREMIUM),
+    CALLS(Label.CALLS),
+    COMMUNITIES(Label.COMMUNITIES),
+    HISTORY(Label.HISTORY),
+    LISTS(Label.LISTS),
+    SPACES(Label.SPACES),
+    STUDIO(Label.STUDIO),
+    GROK_BOT(Label.GROK_BOT),
+    SETTINGS(Label.SETTINGS),
+    HELP(Label.HELP),
+    THEME(Label.THEME),
+    ARTICLES(Label.ARTICLES),
+    NOTES(Label.NOTES),
+    SPORTS(Label.SPORTS),
+    ANALYTICS(Label.ANALYTICS),
+    REQUESTS(Label.REQUESTS),
+    MONETIZATION(Label.MONETIZATION),
+    OFFLINE(Label.OFFLINE),
+    BOOST(Label.BOOST),
+    FEEDBACK(Label.FEEDBACK);
 
-    fun label(chinese: Boolean) = if (chinese) zh else en
+    fun label(language: String) = title.text(language)
 
     companion object {
         val primary = entries.takeWhile { it != ARTICLES }

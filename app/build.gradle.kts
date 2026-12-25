@@ -9,8 +9,8 @@ android {
         applicationId = "com.eggfine.xgo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.4.1"
+        versionCode = 9
+        versionName = "0.5.0"
     }
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
@@ -18,6 +18,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    androidResources {
+        // Library-only translations must not take precedence over a supported fallback language.
+        localeFilters += listOf("en", "zh", "zh-rCN", "ja", "ko", "de", "fr", "ar")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -33,7 +37,7 @@ android {
     }
 }
 dependencies {
-    implementation("com.eggfine.shadow:shadow-ui:0.3.0")
+    implementation("com.eggfine.shadow:shadow-ui:0.3.1")
     implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")

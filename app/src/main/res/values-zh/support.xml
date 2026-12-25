@@ -1,0 +1,25 @@
+<resources>
+    <string name="close">关闭</string>
+    <string name="follow_system">跟随系统</string>
+    <string name="support_xgo">赞助支持</string>
+    <string name="wechat_alipay">微信 / 支付宝 / USDT</string>
+    <string name="wechat_pay">微信支付</string>
+    <string name="alipay">支付宝</string>
+    <string name="wechat_pay_qr_code">微信支付收款码</string>
+    <string name="alipay_qr_code">支付宝收款码</string>
+    <string name="open_wechat">打开微信</string>
+    <string name="open_alipay">打开支付宝</string>
+    <string name="wechat_pay_qr_code_saved">已保存微信收款码到相册</string>
+    <string name="alipay_qr_code_saved_your_gallery">已保存支付宝收款码到相册</string>
+    <string name="couldnt_save_qr_code_try_again">无法保存收款码，请重试</string>
+    <string name="wechat_isnt_installed">没有安装微信</string>
+    <string name="alipay_isnt_installed">没有安装支付宝</string>
+    <string name="save_qr_code_gallery">保存收款码到相册</string>
+    <string name="binance_id">币安 ID</string>
+    <string name="binance_steps">在币安支付里选「发送」，收款人填这个币安 ID，币种选 USDT</string>
+    <string name="copy_binance_id">复制币安 ID</string>
+    <string name="binance_id_copied">已复制币安 ID</string>
+    <string name="open_binance">打开币安</string>
+    <string name="binance_isnt_installed">没有安装币安</string>
+    <string name="language">语言</string>
+</resources>

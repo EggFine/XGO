@@ -1,0 +1,25 @@
+<resources>
+    <string name="close">닫기</string>
+    <string name="follow_system">시스템 설정 따르기</string>
+    <string name="support_xgo">XGO 후원</string>
+    <string name="wechat_alipay">WeChat / Alipay / USDT</string>
+    <string name="wechat_pay">WeChat Pay</string>
+    <string name="alipay">Alipay</string>
+    <string name="wechat_pay_qr_code">WeChat Pay QR 코드</string>
+    <string name="alipay_qr_code">Alipay QR 코드</string>
+    <string name="open_wechat">WeChat 열기</string>
+    <string name="open_alipay">Alipay 열기</string>
+    <string name="wechat_pay_qr_code_saved">WeChat Pay QR 코드를 갤러리에 저장했습니다</string>
+    <string name="alipay_qr_code_saved_your_gallery">Alipay QR 코드를 갤러리에 저장했습니다</string>
+    <string name="couldnt_save_qr_code_try_again">QR 코드를 저장할 수 없습니다. 다시 시도하세요</string>
+    <string name="wechat_isnt_installed">WeChat이 설치되어 있지 않습니다</string>
+    <string name="alipay_isnt_installed">Alipay가 설치되어 있지 않습니다</string>
+    <string name="save_qr_code_gallery">QR 코드를 갤러리에 저장</string>
+    <string name="binance_id">바이낸스 ID</string>
+    <string name="binance_steps">바이낸스 페이에서 ‘보내기’를 누르고 받는 사람에 이 바이낸스 ID를 입력한 뒤 USDT를 선택하세요</string>
+    <string name="copy_binance_id">ID 복사</string>
+    <string name="binance_id_copied">바이낸스 ID를 복사했습니다</string>
+    <string name="open_binance">바이낸스 열기</string>
+    <string name="binance_isnt_installed">바이낸스가 설치되어 있지 않습니다</string>
+    <string name="language">언어</string>
+</resources>

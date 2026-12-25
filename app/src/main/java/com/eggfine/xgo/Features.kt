@@ -23,7 +23,7 @@ internal fun Features(
     homeScroll: ScrollState,
     clearance: Dp,
 ) {
-    val chinese = LocalConfiguration.current.locales[0].language == "zh"
+    val language = LocalConfiguration.current.locales[0].language
     val compatible = snapshot?.build == XTarget.SUPPORTED_BUILD
     val live = snapshot?.settings?.takeIf { compatible }
     var preview by remember(live == null) { mutableStateOf(ModuleSettings()) }
@@ -67,13 +67,13 @@ internal fun Features(
                     .padding(horizontal = ShadowDimensions.pageInset).padding(top = 6.dp, bottom = clearance),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ShadowPageHeader(current.label(chinese))
+                ShadowPageHeader(current.label(language))
                 ShadowSearchField(search, stringResource(R.string.find_setting), stringResource(R.string.clear_query))
                 if (query.isNotBlank()) {
                     val found = rows.filter { it.matches(query) }
                     ShadowSection(stringResource(R.string.results, found.size)) {
                         if (found.isEmpty()) ShadowRow(stringResource(R.string.empty_results))
-                        SettingLinks(found, chinese) { open(it.page, it.id) }
+                        SettingLinks(found, language) { open(it.page, it.id) }
                     }
                 } else {
                     val sections = listOf(Section.BAR, Section.DRAWER, Section.SEARCH, Section.ME)
@@ -83,20 +83,20 @@ internal fun Features(
                         val subtitle = when (section) {
                             Section.BAR -> if (count > 0) stringResource(R.string.changed_count, count) else stringResource(R.string.bar_summary)
                             Section.DRAWER -> if (count > 0) stringResource(R.string.hidden_summary, count) else stringResource(R.string.sidebar_summary)
-                            Section.SEARCH -> rows.first { it.destination == settings.search }.label(chinese)
+                            Section.SEARCH -> rows.first { it.destination == settings.search }.label(language)
                             Section.ME -> if (settings.navigation.showMe) {
                                 stringResource(R.string.pinned_summary, settings.drawer.pinned.size)
                             } else stringResource(R.string.me_disabled)
                             else -> ""
                         }
                         ShadowCategoryTile(
-                            section.label(chinese), subtitle, { open(section) }, cell, changed = count > 0,
+                            section.label(language), subtitle, { open(section) }, cell, changed = count > 0,
                         ) { FeaturePicture(section, settings) }
                     }
                     val changed = rows.count { it.changed }
                     ShadowSurface {
                         ShadowRow(
-                            title = Section.CHANGES.label(chinese),
+                            title = Section.CHANGES.label(language),
                             onClick = { open(Section.CHANGES) },
                             leading = { GlyphIcon(Glyph.LAYERS) },
                         ) {
@@ -112,7 +112,7 @@ internal fun Features(
         } else {
             DetailPage(
                 current, rows.filter { if (current == Section.CHANGES) it.changed else it.page == current },
-                settings, chinese, !saving, target, note, clearance,
+                settings, language, !saving, target, note, clearance,
                 onBack = ::back, onLink = { open(it.page, it.id) }, onChange = ::apply,
             )
         }
@@ -120,12 +120,12 @@ internal fun Features(
 }
 
 @Composable
-internal fun SettingLinks(rows: List<Setting>, chinese: Boolean, onOpen: (Setting) -> Unit) {
+internal fun SettingLinks(rows: List<Setting>, language: String, onOpen: (Setting) -> Unit) {
     rows.forEachIndexed { index, row ->
         if (index > 0) ShadowDivider()
         ShadowRow(
-            row.label(chinese),
-            subtitle = row.page.label(chinese),
+            row.label(language),
+            subtitle = row.page.label(language),
             onClick = { onOpen(row) },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {

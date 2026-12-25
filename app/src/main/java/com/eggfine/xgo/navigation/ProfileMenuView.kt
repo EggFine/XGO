@@ -17,6 +17,7 @@ import com.eggfine.xgo.DrawerItem
 internal class ProfileMenuView(context: Context) : HorizontalScrollView(context) {
     private val row = LinearLayout(context)
     private var current = emptyList<DrawerItem>()
+    private var currentLanguage = ""
     private var open: ((DrawerItem) -> Boolean)? = null
 
     init {
@@ -29,14 +30,15 @@ internal class ProfileMenuView(context: Context) : HorizontalScrollView(context)
 
     fun bind(items: List<DrawerItem>, onOpen: (DrawerItem) -> Boolean) {
         open = onOpen
-        if (current == items) return
+        val language = resources.configuration.locales[0].language
+        if (current == items && currentLanguage == language) return
         current = items
+        currentLanguage = language
         row.removeAllViews()
-        val chinese = resources.configuration.locales[0].language == "zh"
         val color = if (context.night) Color.WHITE else Color.rgb(15, 20, 25)
         items.forEach { item ->
             val button = TextView(context).apply {
-                text = item.label(chinese)
+                text = item.label(language)
                 setTextColor(color)
                 textSize = 14f
                 gravity = Gravity.CENTER
@@ -51,7 +53,7 @@ internal class ProfileMenuView(context: Context) : HorizontalScrollView(context)
                 isFocusable = true
                 setOnClickListener {
                     if (open?.invoke(item) != true) {
-                        Toast.makeText(context, if (chinese) "该入口暂不可用" else "Unavailable", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, com.eggfine.xgo.Label.UNAVAILABLE.text(language), Toast.LENGTH_SHORT).show()
                     }
                 }
             }

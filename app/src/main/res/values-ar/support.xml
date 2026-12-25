@@ -1,0 +1,25 @@
+<resources>
+    <string name="close">إغلاق</string>
+    <string name="follow_system">اتباع النظام</string>
+    <string name="support_xgo">دعم XGO</string>
+    <string name="wechat_alipay">WeChat / Alipay / USDT</string>
+    <string name="wechat_pay">WeChat Pay</string>
+    <string name="alipay">Alipay</string>
+    <string name="wechat_pay_qr_code">رمز QR لخدمة WeChat Pay</string>
+    <string name="alipay_qr_code">رمز QR لخدمة Alipay</string>
+    <string name="open_wechat">فتح WeChat</string>
+    <string name="open_alipay">فتح Alipay</string>
+    <string name="wechat_pay_qr_code_saved">تم حفظ رمز QR لخدمة WeChat Pay في معرض الصور</string>
+    <string name="alipay_qr_code_saved_your_gallery">تم حفظ رمز QR لخدمة Alipay في معرض الصور</string>
+    <string name="couldnt_save_qr_code_try_again">تعذر حفظ رمز QR. أعد المحاولة</string>
+    <string name="wechat_isnt_installed">تطبيق WeChat غير مثبّت</string>
+    <string name="alipay_isnt_installed">تطبيق Alipay غير مثبّت</string>
+    <string name="save_qr_code_gallery">حفظ رمز QR في معرض الصور</string>
+    <string name="binance_id">معرّف Binance</string>
+    <string name="binance_steps">في Binance Pay اختر «إرسال» وأدخل هذا المعرّف كمستلم ثم اختر USDT</string>
+    <string name="copy_binance_id">نسخ المعرّف</string>
+    <string name="binance_id_copied">نُسخ معرّف Binance</string>
+    <string name="open_binance">فتح Binance</string>
+    <string name="binance_isnt_installed">Binance غير مثبّت</string>
+    <string name="language">اللغة</string>
+</resources>

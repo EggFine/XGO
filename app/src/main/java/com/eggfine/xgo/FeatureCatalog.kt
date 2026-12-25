@@ -1,28 +1,27 @@
 package com.eggfine.xgo
 
-internal enum class Section(val zh: String, val en: String) {
-    HUB("功能", "Features"),
-    BAR("底栏", "Bottom bar"),
-    DRAWER("侧栏", "Sidebar"),
-    SEARCH("搜索", "Search"),
-    ME("我", "Me"),
-    CHANGES("已修改", "Changes");
+internal enum class Section(val title: Label) {
+    HUB(Label.FEATURES),
+    BAR(Label.BAR),
+    DRAWER(Label.DRAWER),
+    SEARCH(Label.SEARCH),
+    ME(Label.ME),
+    CHANGES(Label.CHANGES);
 
-    fun label(chinese: Boolean) = if (chinese) zh else en
+    fun label(language: String) = title.text(language)
 }
 
 internal data class Setting(
     val page: Section,
     val id: String,
-    val zh: String,
-    val en: String,
+    val title: Label,
     val checked: Boolean,
     val changed: Boolean,
     val update: (Boolean) -> ModuleSettings,
     val drawerItem: DrawerItem? = null,
     val destination: SearchDestination? = null,
 ) {
-    fun label(chinese: Boolean) = if (chinese) zh else en
+    fun label(language: String) = title.text(language)
     fun matches(query: String): Boolean = query.trim().split(' ').all { word ->
         val aliases = when {
             destination == SearchDestination.EXPLORE -> "热门 热搜 趋势 trends"
@@ -39,7 +38,7 @@ internal data class Setting(
             Section.ME -> "个人主页 菜单 快捷入口"
             else -> ""
         }
-        "${page.zh}$zh $zh${page.zh} ${page.en} $en $scope $aliases".contains(word, ignoreCase = true)
+        "${page.title.zh}${title.zh} ${title.zh}${page.title.zh} ${page.title.searchTerms} ${title.searchTerms} $scope $aliases".contains(word, ignoreCase = true)
     }
 }
 
@@ -47,43 +46,33 @@ internal data class Setting(
 internal fun ModuleSettings.catalog(): List<Setting> {
     val config = this
     return buildList {
-        fun entry(page: Section, option: Option, zh: String, en: String, inverted: Boolean = false) {
+        fun entry(page: Section, option: Option, title: Label, inverted: Boolean = false) {
             val set = option in config.options
-            add(Setting(page, option.key, zh, en, set xor inverted, set, { show -> config.toggle(option, show xor inverted) }))
+            add(Setting(page, option.key, title, set xor inverted, set, { show -> config.toggle(option, show xor inverted) }))
         }
 
-        entry(Section.BAR, Option.CENTER_POST, "发帖按钮居中", "Center the post button")
+        entry(Section.BAR, Option.CENTER_POST, Label.CENTER)
         for ((id, option) in Navigation.hideOptions) {
-            val (zh, en) = when (id) {
-                "HOME" -> "首页" to "Home"
-                "EXPLORE" -> "搜索" to "Search"
-                "GROK" -> "Grok" to "Grok"
-                "NOTIFICATIONS" -> "通知" to "Notifications"
-                "DM" -> "私信" to "Messages"
-                "COMMUNITIES" -> "社群" to "Communities"
-                "SPACES" -> "空间" to "Spaces"
-                else -> id to id
-            }
-            entry(Section.BAR, option, zh, en, inverted = true)
+            entry(Section.BAR, option, requireNotNull(Navigation.tabLabel(id)), inverted = true)
         }
-        entry(Section.SEARCH, Option.TOP_SEARCH, "顶部搜索框", "Search at the top")
+        entry(Section.SEARCH, Option.TOP_SEARCH, Label.TOP_SEARCH)
         for (mode in SearchDestination.entries) {
-            val (zh, en) = when (mode) {
-                SearchDestination.EXPLORE -> "热点" to "Explore"
-                SearchDestination.HISTORY -> "历史记录" to "Search history"
-                SearchDestination.DIRECT -> "直接搜索" to "Direct search"
+            val title = when (mode) {
+                SearchDestination.EXPLORE -> Label.EXPLORE
+                SearchDestination.HISTORY -> Label.RECENT
+                SearchDestination.DIRECT -> Label.DIRECT
             }
             val selected = config.search == mode
-            add(Setting(Section.SEARCH, mode.name, zh, en, selected, selected && mode != SearchDestination.EXPLORE,
+            add(Setting(Section.SEARCH, mode.name, title, selected, selected && mode != SearchDestination.EXPLORE,
                 { config.copy(search = if (it) mode else SearchDestination.EXPLORE) }, destination = mode))
         }
-        entry(Section.ME, Option.SHOW_ME, "在底栏显示「我」", "Show Me in the bottom bar")
+        entry(Section.ME, Option.SHOW_ME, Label.SHOW_ME)
         for (item in DrawerItem.entries) {
             for (section in listOf(Section.DRAWER, Section.ME)) {
                 val me = section == Section.ME
                 val checked = config.drawer.visible(item, me)
                 add(Setting(
-                    section, "${section.name}_${item.name}", item.zh, item.en,
+                    section, "${section.name}_${item.name}", item.title,
                     checked, if (me) checked else !checked,
                     { on ->
                         val next = config.drawer.toggle(item, me, on)

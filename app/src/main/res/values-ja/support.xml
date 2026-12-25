@@ -1,0 +1,25 @@
+<resources>
+    <string name="close">閉じる</string>
+    <string name="follow_system">システムに従う</string>
+    <string name="support_xgo">XGOを支援</string>
+    <string name="wechat_alipay">WeChat / Alipay / USDT</string>
+    <string name="wechat_pay">WeChat Pay</string>
+    <string name="alipay">Alipay</string>
+    <string name="wechat_pay_qr_code">WeChat PayのQRコード</string>
+    <string name="alipay_qr_code">AlipayのQRコード</string>
+    <string name="open_wechat">WeChatを開く</string>
+    <string name="open_alipay">Alipayを開く</string>
+    <string name="wechat_pay_qr_code_saved">WeChat PayのQRコードをギャラリーに保存しました</string>
+    <string name="alipay_qr_code_saved_your_gallery">AlipayのQRコードをギャラリーに保存しました</string>
+    <string name="couldnt_save_qr_code_try_again">QRコードを保存できませんでした。もう一度お試しください</string>
+    <string name="wechat_isnt_installed">WeChatがインストールされていません</string>
+    <string name="alipay_isnt_installed">Alipayがインストールされていません</string>
+    <string name="save_qr_code_gallery">QRコードをギャラリーに保存</string>
+    <string name="binance_id">Binance ID</string>
+    <string name="binance_steps">Binance Pay で「送金」を選び、宛先にこの Binance ID を入力し、USDT を選んでください</string>
+    <string name="copy_binance_id">ID をコピー</string>
+    <string name="binance_id_copied">Binance ID をコピーしました</string>
+    <string name="open_binance">Binance を開く</string>
+    <string name="binance_isnt_installed">Binance がインストールされていません</string>
+    <string name="language">言語</string>
+</resources>

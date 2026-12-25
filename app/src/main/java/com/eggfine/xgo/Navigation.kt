@@ -59,6 +59,19 @@ internal data class Navigation(
         const val POST = "XGO_NEW_POST"
         const val ME = "XGO_ME"
         const val SEARCH = "EXPLORE"
+        fun tabLabel(id: String): Label? = when (id) {
+            POST -> Label.POST
+            ME -> Label.ME
+            "HOME" -> Label.HOME
+            SEARCH -> Label.SEARCH
+            "NOTIFICATIONS" -> Label.NOTIFICATIONS
+            "DM" -> Label.MESSAGES
+            "GROK" -> Label.GROK
+            "COMMUNITIES" -> Label.COMMUNITIES
+            "SPACES" -> Label.SPACES
+            else -> null
+        }
+
         val hideOptions = linkedMapOf(
             "HOME" to Option.HIDE_HOME,
             SEARCH to Option.HIDE_SEARCH,

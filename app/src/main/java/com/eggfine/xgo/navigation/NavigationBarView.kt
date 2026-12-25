@@ -48,7 +48,7 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
             item.ink = ink
             item.glass = glass
             item.isSelected = selected == tab.id
-            item.contentDescription = tab.label(resources.configuration.locales[0].language == "zh")
+            item.contentDescription = tab.label(resources.configuration.locales[0].language)
             item.importantForAccessibility = if (onTap == null) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
             item.setOnClickListener(if (onTap != null) OnClickListener { onTap(tab.id) } else null)
             item.isClickable = onTap != null
@@ -88,22 +88,11 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
         }
     }
 
-    private fun Tab.label(zh: Boolean): String {
-        val name = when (id) {
-            Navigation.POST -> if (zh) "发帖" else "New post"
-            Navigation.ME -> if (zh) "我" else "Me"
-            "HOME" -> if (zh) "首页" else "Home"
-            "EXPLORE" -> if (zh) "搜索" else "Search"
-            "NOTIFICATIONS" -> if (zh) "通知" else "Notifications"
-            "DM" -> if (zh) "私信" else "Messages"
-            "GROK" -> "Grok"
-            "COMMUNITIES" -> if (zh) "社群" else "Communities"
-            "SPACES" -> if (zh) "空间" else "Spaces"
-            else -> id
-        }
+    private fun Tab.label(language: String): String {
+        val name = Navigation.tabLabel(id)?.text(language) ?: id
         return when {
             count > 0 -> "$name, $count"
-            unread -> "$name, " + if (zh) "未读" else "Unread"
+            unread -> "$name, " + com.eggfine.xgo.Label.UNREAD.text(language)
             else -> name
         }
     }

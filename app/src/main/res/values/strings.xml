@@ -29,7 +29,6 @@
     <string name="scope">Scope</string>
     <string name="scoped">X selected</string>
     <string name="unscoped">X not selected</string>
-    <string name="diagnostics">Diagnostics</string>
     <string name="timing">Time initialization</string>
     <string name="timing_help">Logs the duration of XApplication.onCreate on the next cold start.</string>
     <string name="timing_unavailable">Connect to a compatible framework to log initialization time.</string>

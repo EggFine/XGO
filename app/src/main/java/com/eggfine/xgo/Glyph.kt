@@ -7,6 +7,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.stringResource
@@ -15,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.ShadowIconButton
 
-internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT }
+internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, HEART }
 
 @Composable
 internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
@@ -25,12 +29,22 @@ internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
 @Composable
 internal fun GlyphIcon(icon: Glyph, muted: Boolean = false, size: Dp = if (muted) 20.dp else 23.dp) {
     val color = if (muted) Shadow.colors.muted else Shadow.colors.ink
-    Canvas(Modifier.size(size)) {
+    val mirror = LocalLayoutDirection.current == LayoutDirection.Rtl &&
+        (icon == Glyph.BACK || icon == Glyph.NEXT || icon == Glyph.ARROW)
+    Canvas(Modifier.size(size).graphicsLayer { scaleX = if (mirror) -1f else 1f }) {
         val line = Stroke(width = 1.65f, cap = StrokeCap.Round)
         fun edge(x1: Float, y1: Float, x2: Float, y2: Float) =
             drawLine(color, Offset(x1, y1), Offset(x2, y2), line.width, StrokeCap.Round)
         scale(this.size.width / 24f, pivot = Offset.Zero) {
             when (icon) {
+                Glyph.HEART -> drawPath(Path().apply {
+                    moveTo(12f, 20.7f)
+                    cubicTo(10f, 19.2f, 2f, 13.5f, 2f, 8.6f)
+                    cubicTo(2f, 3f, 8.9f, 1.3f, 12f, 6.4f)
+                    cubicTo(15.1f, 1.3f, 22f, 3f, 22f, 8.6f)
+                    cubicTo(22f, 13.5f, 14f, 19.2f, 12f, 20.7f)
+                    close()
+                }, color, style = line)
                 Glyph.BACK -> {
                     edge(15.5f, 4.5f, 8f, 12f)
                     edge(8f, 12f, 15.5f, 19.5f)

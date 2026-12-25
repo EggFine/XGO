@@ -20,6 +20,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.eggfine.xgo.Label
 import com.eggfine.xgo.XTarget
 
 internal val Context.night: Boolean
@@ -43,7 +44,7 @@ internal class SearchTitle(context: Context) : EditText(context) {
         isSingleLine = true
         imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
             EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        hint = if (resources.configuration.locales[0].language == "zh") "搜索 X" else "Search X"
+        hint = Label.SEARCH_X.text(resources.configuration.locales[0].language)
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
         textSize = 15f
         minWidth = 0
@@ -103,9 +104,7 @@ internal class SearchTitle(context: Context) : EditText(context) {
 
     companion object {
         fun unavailable(context: Context) {
-            val message = if (context.resources.configuration.locales[0].language == "zh") {
-                "X 暂时无法打开所选搜索页，请重试"
-            } else "X could not open this search page. Try again."
+            val message = Label.SEARCH_ERROR.text(context.resources.configuration.locales[0].language)
             android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
         }
 
@@ -124,7 +123,7 @@ internal class SearchTitle(context: Context) : EditText(context) {
                 }
                 addView(field, LinearLayout.LayoutParams(0, context.dp(44f), 1f))
                 addView(TextView(context).apply {
-                    text = if (resources.configuration.locales[0].language == "zh") "搜索" else "Search"
+                    text = Label.SEARCH.text(resources.configuration.locales[0].language)
                     setTextColor(if (context.night) Color.WHITE else Color.BLACK)
                     textSize = 15f
                     setPadding(padding, 0, padding / 2, 0)
