@@ -59,7 +59,7 @@ internal fun XgoScreen(
             selectedIndex = page,
             onSelected = onPage,
             icon = { index, active ->
-                GlyphIcon(listOf(Glyph.HOME, Glyph.FEATURES, Glyph.ABOUT)[index], muted = !active)
+                GlyphIcon(listOf(Glyph.HOME, Glyph.FEATURES, Glyph.ABOUT)[index], muted = !active, size = 22.dp)
             },
             modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
         ) { clearance ->

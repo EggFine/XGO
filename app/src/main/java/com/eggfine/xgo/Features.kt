@@ -2,6 +2,7 @@ package com.eggfine.xgo
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -141,7 +142,9 @@ private fun NavigationPreview(options: Navigation) {
         }
         AndroidView(
             factory = ::NavigationBarView,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp)
+                .background(colors.selected.copy(alpha = .36f), CircleShape)
+                .border(.75.dp, colors.stroke, CircleShape),
             update = { it.bind(items, "HOME", dark, glass = true, onTap = null) },
         )
     }

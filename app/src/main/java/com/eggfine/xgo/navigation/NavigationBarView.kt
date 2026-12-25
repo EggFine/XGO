@@ -8,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.FrameLayout
 import com.eggfine.xgo.Navigation
@@ -39,17 +38,15 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
     ) {
         val ink = if (dark) Color.WHITE else Color.rgb(15, 20, 25)
         floating = glass
-        background = GradientDrawable().apply {
-            cornerRadius = if (glass) context.dp(32f).toFloat() else 0f
-            setColor(if (dark) 0xF013161A.toInt() else 0xF7F7F9FB.toInt())
-            if (glass) setStroke(context.dp(.75f), if (dark) 0x38FFFFFF else 0x16000000)
-        }
+        // X owns the Haze / glass layer. The row paints only its controls.
+        background = null
         centers = slotCenters(tabs.map { it.id })
         while (childCount > tabs.size) removeViewAt(childCount - 1)
         tabs.forEachIndexed { i, tab ->
             val item = (getChildAt(i) as? ActionIcon) ?: ActionIcon(context).also { addView(it) }
             item.tab = tab
             item.ink = ink
+            item.glass = glass
             item.isSelected = selected == tab.id
             item.contentDescription = tab.label(resources.configuration.locales[0].language == "zh")
             item.importantForAccessibility = if (onTap == null) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -114,6 +111,7 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
 private class ActionIcon(context: Context) : View(context) {
     var tab = Tab("")
     var ink = Color.WHITE
+    var glass = false
     var iconX = 0f
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
@@ -129,7 +127,8 @@ private class ActionIcon(context: Context) : View(context) {
 
     override fun drawableStateChanged() {
         super.drawableStateChanged()
-        alpha = if (isPressed) .56f else 1f
+        scaleX = if (isPressed) .94f else 1f
+        scaleY = scaleX
         invalidate()
     }
 
@@ -139,6 +138,12 @@ private class ActionIcon(context: Context) : View(context) {
         save()
         translate(iconX, height / 2f)
         scale(scale, scale)
+        if (isSelected && glass && tab.id != Navigation.POST) {
+            pen.style = Paint.Style.FILL
+            pen.color = if (ink == Color.WHITE) 0x19FFFFFF else 0x10002749
+            val w = minOf(29f, width / (2f * scale) - 1f, (iconX.coerceAtMost(width - iconX)) / scale)
+            drawRoundRect(-w, -20f, w, 20f, 20f, 20f, pen)
+        }
         pen.color = ink
         pen.strokeWidth = if (isSelected) 2.55f else 1.85f
         pen.style = Paint.Style.STROKE

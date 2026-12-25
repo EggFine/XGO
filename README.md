@@ -2,7 +2,7 @@
 
 面向 Android 版 X 的独立 LSPosed 模块，也是 [shadow-ui](https://github.com/EggFine/shadow-ui) 的首个接入应用。
 
-0.2.0 在首页、功能、关于之间使用可折射页面内容的底栏。功能页提供三个独立开关，默认全部关闭。
+0.2.1 在首页、功能、关于之间使用可拖动的折射底栏。按住选区横向拖动，松手切换页面。功能页提供三个独立开关，默认全部关闭。
 
 | 功能 | 效果 |
 | --- | --- |
@@ -33,7 +33,7 @@
 - 设置应用包名为 `com.eggfine.xgo`。模块入口是 `com.eggfine.xgo.hook.XgoModule`，使用 `io.github.libxposed:api:102.0.0`（compileOnly）和 `io.github.libxposed:service:102.0.0`。
 - 作用域、入口及框架参数位于 [META-INF/xposed](app/src/main/resources/META-INF/xposed)。仅接受 X 主进程的首个包。没有系统级 Hook。
 - 已静态核对 X `12.54.2-prod.01`（312542001）的清单和 DEX，目标为 `com.x.android.XApplication.onCreate(): void`。尚未在启用 LSPosed 的真机上验证回调。
-- 导航仅在上述 X 构建中启用。隐藏入口通过过滤传给视图的副本实现。开启居中发帖时，XGO 用 AndroidView 重绘普通或玻璃底栏内的导航行，复用 X 的点击、长按与发帖回调。原底栏的滑动选择动效和悬浮按钮的扩展菜单不在重绘范围内。
+- 导航仅在上述 X 构建中启用。隐藏入口通过过滤传给视图的副本实现。开启居中发帖时，XGO 保留 X 负责磨砂背景的容器，仅替换其中的按钮行。该行背景透明，点击、长按与发帖复用 X 的回调。XGO 设置页的拖动手势仅用于模块内切页。X 原底栏的滑动选择动效和悬浮按钮的扩展菜单不在重绘范围内。
 - 搜索框仅在提交时构造指向 X 主 Activity 的站内搜索链接，模块不保存或记录输入内容。
 - 框架日志中的 `navigation_installed` 表示已注册导航 Hook，`classic_rendered`、`glass_rendered` 和 `title_rendered` 可用于定位实际走到的布局分支。
 - 计时功能不采集账号、帖子、消息或参数，不添加联网权限。仓库不包含 X 的安装包、反编译文件或签名密钥。

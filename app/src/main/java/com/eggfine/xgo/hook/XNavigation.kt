@@ -83,9 +83,14 @@ internal class XNavigation(
         val classic = host.target(
             MAIN, "b", 8, 1 to STATE, 3 to TAB, 4 to FUNCTION1, 5 to FUNCTION1, 6 to COMPOSER,
         )
-        val glass = host.target(
-            "com.x.ui.common.glass.c", "c", 21, 6 to "java.util.List", 13 to TAB,
-            17 to MODIFIER, 18 to COMPOSER, 19 to "int", 20 to "int",
+        // Keep the glass container c.c intact. It owns the backdrop, Haze and insets.
+        val glassRow = host.target(
+            GLASS, "g", 17, 1 to GLASS_SELECTION, 5 to "java.util.List", 10 to "int",
+            14 to COMPOSER, 15 to "int", 16 to "int",
+        )
+        val glassIndicator = host.target(
+            GLASS, "d", 8, 0 to "long", 2 to GLASS_SELECTION, 3 to "int",
+            4 to "int", 5 to MODIFIER, 6 to COMPOSER, 7 to "int",
         )
         val home = host.target(
             "com.x.subscriptions.k", "k", 43, 3 to FAB, 38 to MODIFIER, 39 to COMPOSER,
@@ -95,7 +100,14 @@ internal class XNavigation(
             2 to MODIFIER, 3 to COMPOSER,
         )
         install(classic, "classic") { bar(it, glass = false) }
-        install(glass, "glass") { bar(it, glass = true) }
+        install(glassRow, "glassRow") { bar(it, glass = true) }
+        // X's original highlight divides by the number of destinations. Post is
+        // an action, so only the replacement row knows the actual icon centers.
+        install(glassIndicator, "glassSelection") { chain ->
+            val model = binding
+            if (model != null && model.available() && model.keys.size == chain.getArg(4)) null
+            else chain.proceed()
+        }
         install(home, "home") { chain ->
             homeFab = WeakReference(chain.getArg(3))
             chain.proceed()
@@ -133,15 +145,22 @@ internal class XNavigation(
         return args
     }
 
+    private fun Binding.available() = tap.get() != null && hold.get() != null && post.get() != null
+
     private fun bar(chain: XposedInterface.Chain, glass: Boolean): Any? {
         val model = binding ?: return chain.proceed()
         val click = model.tap.get() ?: return chain.proceed()
         val hold = model.hold.get() ?: return chain.proceed()
         val post = model.post.get() ?: return chain.proceed()
-        val current = chain.getArg(if (glass) 13 else 3) as? Enum<*> ?: return chain.proceed()
-        val composer = chain.getArg(if (glass) 18 else 6)
-        val modifier = if (glass) chain.getArg(17) else null
-        host.render(composer, modifier, ::NavigationBarView) { view ->
+        val selected = if (glass) {
+            val destinations = chain.getArg(5) as? List<*> ?: return chain.proceed()
+            val index = chain.getArg(10) as? Int ?: return chain.proceed()
+            destinations.getOrNull(index)
+        } else chain.getArg(3)
+        val current = selected as? Enum<*> ?: return chain.proceed()
+        if (current.name !in model.keys) return chain.proceed()
+        val composer = chain.getArg(if (glass) 14 else 6)
+        host.render(composer, null, ::NavigationBarView) { view ->
             (view as NavigationBarView).bind(
                 model.tabs, current.name, view.context.night, glass,
                 onTap = { id ->
@@ -175,6 +194,8 @@ internal class XNavigation(
 
     private companion object {
         const val MAIN = "com.x.main.e0"
+        const val GLASS = "com.x.ui.common.glass.c"
+        const val GLASS_SELECTION = "com.x.ui.common.glass.t0"
         const val STATE = "com.x.main.api.landing.z0"
         const val TAB = "com.x.navigation.ve"
         const val FAB = "com.x.composer.fab.p"

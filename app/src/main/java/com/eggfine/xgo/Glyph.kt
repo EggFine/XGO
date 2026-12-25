@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.shadowAction
 
@@ -30,13 +31,13 @@ internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun GlyphIcon(icon: Glyph, muted: Boolean = false) {
+internal fun GlyphIcon(icon: Glyph, muted: Boolean = false, size: Dp = if (muted) 20.dp else 23.dp) {
     val color = if (muted) Shadow.colors.muted else Shadow.colors.ink
-    Canvas(Modifier.size(if (muted) 20.dp else 23.dp)) {
+    Canvas(Modifier.size(size)) {
         val line = Stroke(width = 1.65f, cap = StrokeCap.Round)
         fun edge(x1: Float, y1: Float, x2: Float, y2: Float) =
             drawLine(color, Offset(x1, y1), Offset(x2, y2), line.width, StrokeCap.Round)
-        scale(size.width / 24f, pivot = Offset.Zero) {
+        scale(this.size.width / 24f, pivot = Offset.Zero) {
             when (icon) {
                 Glyph.HOME -> {
                     edge(3f, 10f, 12f, 2.8f)
