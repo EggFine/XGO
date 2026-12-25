@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.eggfine.shadow.ui.GlassStroke
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.ShadowDivider
+import com.eggfine.shadow.ui.ShadowDimensions
 import com.eggfine.shadow.ui.ShadowGlass
 import com.eggfine.shadow.ui.ShadowHero
 import com.eggfine.shadow.ui.ShadowRow
@@ -69,7 +70,8 @@ internal fun XgoScreen(
                     2 -> About(Modifier.verticalScroll(aboutScroll), clearance, onRepository)
                     else -> {
                         Column(
-                            Modifier.verticalScroll(mainScroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = clearance),
+                            Modifier.verticalScroll(mainScroll).padding(horizontal = ShadowDimensions.pageInset)
+                                .padding(top = 8.dp, bottom = clearance),
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 ShadowText("XGO", Modifier.weight(1f).padding(start = 4.dp), style = Shadow.type.title)
@@ -173,7 +175,7 @@ private fun Value(text: String) {
 @Composable
 private fun About(modifier: Modifier, clearance: Dp, onRepository: (String) -> Unit) {
     Column(
-        modifier.padding(horizontal = 20.dp).padding(top = 18.dp, bottom = clearance),
+        modifier.padding(horizontal = ShadowDimensions.pageInset).padding(top = 18.dp, bottom = clearance),
     ) {
         ShadowText(stringResource(R.string.about), Modifier.padding(start = 4.dp), style = Shadow.type.title)
         ShadowHero("XGO", "v${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, bottom = 4.dp)) { XMark(.35f) }

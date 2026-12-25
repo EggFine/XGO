@@ -2,7 +2,7 @@
 
 面向 Android 版 X 的独立 LSPosed 模块，也是 [shadow-ui](https://github.com/EggFine/shadow-ui) 的首个接入应用。
 
-0.2.1 在首页、功能、关于之间使用可拖动的折射底栏。按住选区横向拖动，松手切换页面。功能页提供三个独立开关，默认全部关闭。
+0.2.2 在首页、功能、关于之间使用可拖动的折射底栏。浅色模式下的烟色玻璃选区和卡片共用圆角与边距。按住选区横向拖动，松手切换页面。功能页提供三个独立开关，默认全部关闭。
 
 | 功能 | 效果 |
 | --- | --- |
@@ -11,12 +11,12 @@
 | 顶部搜索框 | 在首页顶部标志的位置输入关键词，用键盘搜索键在 X 内打开搜索结果，移除底栏搜索入口 |
 
 <p>
+  <img src="docs/home-light.png" width="30%" alt="浅色首页">
   <img src="docs/home-dark.png" width="30%" alt="深色首页">
   <img src="docs/features.png" width="30%" alt="功能页布局预览">
-  <img src="docs/about-dark.png" width="30%" alt="关于 XGO">
 </p>
 
-以上是 XGO 在 Android 16 模拟器上的截图。功能页使用示例导航数据展示开关效果。另见[浅色首页](docs/home-light.png)。
+以上是 XGO 在 Android 16 模拟器上的截图。功能页使用示例导航数据展示开关效果。另见[关于 XGO](docs/about-dark.png)。
 
 ## 使用
 

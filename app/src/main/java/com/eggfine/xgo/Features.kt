@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.ShadowDivider
+import com.eggfine.shadow.ui.ShadowDimensions
 import com.eggfine.shadow.ui.ShadowSection
 import com.eggfine.shadow.ui.ShadowSwitchRow
 import com.eggfine.shadow.ui.ShadowText
@@ -60,7 +61,7 @@ internal fun Features(
     }
 
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 18.dp, bottom = clearance),
+        modifier.fillMaxWidth().padding(horizontal = ShadowDimensions.pageInset).padding(top = 18.dp, bottom = clearance),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         ShadowText(stringResource(R.string.nav_features), Modifier.padding(start = 4.dp), style = Shadow.type.title)
