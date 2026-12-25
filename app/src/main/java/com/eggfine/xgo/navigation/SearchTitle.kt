@@ -20,7 +20,7 @@ import com.eggfine.xgo.XTarget
 internal val Context.night: Boolean
     get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-/** The field is part of the home title slot. Only an explicit submit starts a search. */
+/** The title opens X's Explore page unless direct input was requested. */
 @SuppressLint("AppCompatCustomView")
 internal class SearchTitle(context: Context) : EditText(context) {
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -77,6 +77,24 @@ internal class SearchTitle(context: Context) : EditText(context) {
             cornerRadius = context.dp(22f).toFloat()
             setColor(if (dark) 0xFF202327.toInt() else 0xFFEFF3F4.toInt())
         }
+    }
+
+    fun setExploreAction(open: (() -> Boolean)?) {
+        val direct = open == null
+        isFocusable = direct
+        isFocusableInTouchMode = direct
+        isCursorVisible = direct
+        isLongClickable = direct
+        showSoftInputOnFocus = direct
+        setOnClickListener(if (open == null) null else OnClickListener {
+            if (!open()) {
+                // If X has no Explore handler, keep basic search usable.
+                setExploreAction(null)
+                requestFocus()
+                context.getSystemService(InputMethodManager::class.java)?.showSoftInput(this, 0)
+            }
+        })
+        isClickable = true
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

@@ -2,6 +2,7 @@ package com.eggfine.xgo.hook
 
 import android.util.Log
 import com.eggfine.xgo.Navigation
+import com.eggfine.xgo.SearchDestination
 import com.eggfine.xgo.hook.HostCompose.Companion.COMPOSER
 import com.eggfine.xgo.hook.HostCompose.Companion.FUNCTION0
 import com.eggfine.xgo.hook.HostCompose.Companion.FUNCTION1
@@ -23,18 +24,25 @@ internal class XNavigation(
     loader: ClassLoader,
 ) {
     private val host = HostCompose(loader)
+    private val landing = LandingActions(host::type)
     private val state = host.type(STATE)
-    private val copy = state.getDeclaredConstructor(
-        Map::class.java, Integer.TYPE, java.lang.Boolean.TYPE, LinkedHashMap::class.java,
-    ).apply { isAccessible = true }
-    private val accounts = state.field("a")
-    private val avatar = state.field("b")
-    private val communities = state.field("c")
     private val items = state.field("d")
+    private val accounts by lazy { state.field("a") }
+    private val avatar by lazy { state.field("b") }
+    private val communities by lazy { state.field("c") }
+    private val copy by lazy {
+        state.getDeclaredConstructor(
+            Map::class.java, Integer.TYPE, java.lang.Boolean.TYPE, LinkedHashMap::class.java,
+        ).apply { isAccessible = true }
+    }
     private val count = host.type("com.x.main.api.landing.o1").field("a")
     private val unread = host.type("com.x.main.api.landing.o1").field("b")
+    private val explore by lazy {
+        host.type(TAB).enumConstants?.single { (it as Enum<*>).name == Navigation.SEARCH }
+    }
     private var homeFab = WeakReference<Any>(null)
     private var binding: Binding? = null
+    private var onOwnProfile = false
     private val ready = AtomicBoolean()
     private val reported = AtomicBoolean()
     private val mounted = AtomicBoolean()
@@ -46,6 +54,8 @@ internal class XNavigation(
         val tap: WeakReference<Any>,
         val hold: WeakReference<Any>,
         val post: WeakReference<Any>,
+        val selected: String,
+        val custom: Boolean,
     )
 
     private fun Class<*>.field(name: String) = getDeclaredField(name).apply { isAccessible = true }
@@ -55,35 +65,57 @@ internal class XNavigation(
             MAIN, "h", 37, 0 to STATE, 13 to TAB, 15 to FUNCTION1, 16 to FUNCTION1,
             24 to FUNCTION0, 35 to COMPOSER, 36 to "int",
         )
+        if (options.showMe || options.hideTrends) {
+            val surface = host.target(
+                MAIN, "g", 14, 8 to TAB, 9 to "com.x.main.api.landing.a1",
+                10 to "com.x.navigation.xq", 12 to COMPOSER,
+            )
+            install(surface, "surface") { chain ->
+                val screen = chain.getArg(10)
+                landing.attach(chain.getArg(9), screen)
+                onOwnProfile = landing.isProfile(screen)
+                chain.proceed()
+            }
+        }
         if (options.topSearch) {
             val logo = host.target(
                 "kotlinx.collections.immutable.a", "i", 5, 0 to "boolean", 1 to "com.x.home.tabbed.refresh.s",
                 2 to MODIFIER, 3 to COMPOSER, 4 to "int",
             )
             install(logo, "title") { chain ->
-                host.render(chain.getArg(3), chain.getArg(2), ::SearchTitle) { }
+                host.render(chain.getArg(3), chain.getArg(2), ::SearchTitle) { view ->
+                    (view as SearchTitle).setExploreAction(
+                        if (options.searchDestination == SearchDestination.EXPLORE) ::openExplore else null,
+                    )
+                }
                 if (renderedSearch.compareAndSet(false, true)) event("title_rendered")
                 null
             }
         }
+        installRows()
         if (options.centerPost) installPost()
         install(root, "landing") { chain ->
-            val change = runCatching { prepare(chain.args.toTypedArray()) }.getOrElse {
-                report(it)
-                null
-            }
-            if (change == null) chain.proceed() else chain.proceed(change)
+            binding = runCatching { prepare(chain) }.onFailure(::report).getOrNull()
+            // Leave X's destinations and current selection untouched. Even a hidden
+            // Explore tab must remain reachable from the home search field.
+            chain.proceed()
         }
-        // All hooks stay inert if any required lookup/registration fails partway through.
         ready.set(true)
         event("navigation_installed")
     }
 
-    private fun installPost() {
+    private fun openExplore(): Boolean = runCatching {
+        val model = checkNotNull(binding)
+        val destination = checkNotNull(model.keys[Navigation.SEARCH] ?: explore)
+        landing.leaveProfile()
+        host.click.invoke(checkNotNull(model.tap.get()), destination)
+        true
+    }.onFailure(::report).getOrDefault(false)
+
+    private fun installRows() {
         val classic = host.target(
             MAIN, "b", 8, 1 to STATE, 3 to TAB, 4 to FUNCTION1, 5 to FUNCTION1, 6 to COMPOSER,
         )
-        // Keep the glass container c.c intact. It owns the backdrop, Haze and insets.
         val glassRow = host.target(
             GLASS, "g", 17, 1 to GLASS_SELECTION, 5 to "java.util.List", 10 to "int",
             14 to COMPOSER, 15 to "int", 16 to "int",
@@ -92,6 +124,23 @@ internal class XNavigation(
             GLASS, "d", 8, 0 to "long", 2 to GLASS_SELECTION, 3 to "int",
             4 to "int", 5 to MODIFIER, 6 to COMPOSER, 7 to "int",
         )
+        val glassSurface = host.target(
+            GLASS, "c", 21, 6 to "java.util.List", 13 to TAB, 17 to MODIFIER, 18 to COMPOSER,
+        )
+        // Keep the host's backdrop unless the user has removed every control.
+        install(glassSurface, "glassSurface") { chain ->
+            if (customBinding()?.tabs?.isEmpty() == true) null
+            else nativeRow(chain, glass = true)
+        }
+        install(classic, "classic") { bar(it, glass = false) }
+        install(glassRow, "glassRow") { bar(it, glass = true) }
+        install(glassIndicator, "glassSelection") { chain ->
+            val model = customBinding()
+            if (model != null && model.keys.size == chain.getArg(4)) null else chain.proceed()
+        }
+    }
+
+    private fun installPost() {
         val home = host.target(
             "com.x.subscriptions.k", "k", 43, 3 to FAB, 38 to MODIFIER, 39 to COMPOSER,
         )
@@ -99,79 +148,98 @@ internal class XNavigation(
             "com.facebook.soloader.nativeloader.a", "a", 5, 0 to FAB, 1 to FUNCTION0,
             2 to MODIFIER, 3 to COMPOSER,
         )
-        install(classic, "classic") { bar(it, glass = false) }
-        install(glassRow, "glassRow") { bar(it, glass = true) }
-        // X's original highlight divides by the number of destinations. Post is
-        // an action, so only the replacement row knows the actual icon centers.
-        install(glassIndicator, "glassSelection") { chain ->
-            val model = binding
-            if (model != null && model.available() && model.keys.size == chain.getArg(4)) null
-            else chain.proceed()
-        }
         install(home, "home") { chain ->
             homeFab = WeakReference(chain.getArg(3))
             chain.proceed()
         }
         install(fab, "fab") { chain ->
             val current = homeFab.get()
-            if (current != null && current === chain.getArg(0) && binding?.post?.get() != null) null
+            if (current != null && current === chain.getArg(0) && customBinding() != null) null
             else chain.proceed()
         }
     }
 
-    private fun prepare(args: Array<Any?>): Array<Any?>? {
-        val original = args[0] ?: return null
-        val all = items.get(original) as LinkedHashMap<*, *>
-        val visible = LinkedHashMap<Any, Any>()
+    private fun prepare(chain: XposedInterface.Chain): Binding? {
+        val all = items.get(chain.getArg(0)) as LinkedHashMap<*, *>
+        if (all.isEmpty()) return null
         val badges = linkedMapOf<String, Tab>()
         val keys = linkedMapOf<String, Any>()
         for ((key, data) in all) {
             val name = (key as? Enum<*>)?.name ?: return null
-            if (!options.visible(name)) continue
             if (data == null) return null
-            visible[key] = data
             keys[name] = key
-            badges[name] = Tab(name, count.getInt(data), unread.getBoolean(data))
+            if (options.visible(name)) badges[name] = Tab(name, count.getInt(data), unread.getBoolean(data))
         }
-        if ("HOME" !in keys || keys.size < 2) return null
-        if (options.centerPost) {
-            val tabs = options.slots(keys.keys.toList()).map { badges[it] ?: Tab(it) }
-            binding = Binding(tabs, keys, WeakReference(args[15]), WeakReference(args[16]), WeakReference(args[24]))
-        }
-        if (visible.size == all.size) return null
-        args[0] = copy.newInstance(accounts.get(original), avatar.getInt(original), communities.getBoolean(original), visible)
-        // A deep link can select a destination which has no visual slot.
-        if (args[13] !in visible) args[13] = keys.getValue("HOME")
-        return args
+        val original = keys.keys.toList()
+        val slots = options.slots(original)
+        val ownProfile = options.showMe &&
+            (onOwnProfile || chain.getArg(27)?.javaClass?.name == "com.x.main.largescreen.x")
+        val selected = if (ownProfile) Navigation.ME else (chain.getArg(13) as Enum<*>).name
+        return Binding(
+            slots.map { badges[it] ?: Tab(it) }, keys,
+            WeakReference(chain.getArg(15)), WeakReference(chain.getArg(16)), WeakReference(chain.getArg(24)),
+            selected, options.requiresOwnRow(slots, selected),
+        )
     }
 
-    private fun Binding.available() = tap.get() != null && hold.get() != null && post.get() != null
+    /** For simple visibility changes, filter just the arguments of X's row renderer. */
+    private fun nativeRow(chain: XposedInterface.Chain, glass: Boolean): Any? {
+        val model = binding ?: return chain.proceed()
+        if (model.custom || model.keys.size == model.tabs.size) return chain.proceed()
+        val args = runCatching {
+            val changed = chain.args.toTypedArray()
+            if (glass) {
+                val tabs = changed[6] as List<*>
+                changed[6] = tabs.filter { options.visible((it as Enum<*>).name) }
+            } else {
+                val data = changed[1]
+                val tabs = items.get(data) as LinkedHashMap<*, *>
+                val filtered = LinkedHashMap<Any, Any>()
+                for ((key, value) in tabs) {
+                    if (value != null && options.visible((key as Enum<*>).name)) filtered[key] = value
+                }
+                changed[1] = copy.newInstance(
+                    accounts.get(data), avatar.getInt(data), communities.getBoolean(data), filtered,
+                )
+            }
+            changed
+        }.onFailure(::report).getOrNull()
+        return if (args == null) chain.proceed() else chain.proceed(args)
+    }
+
+    private fun customBinding(): Binding? = binding?.takeIf {
+        it.custom && it.tap.get() != null && (!options.centerPost || it.post.get() != null)
+    }
+
+    private fun tap(id: String) {
+        val model = binding ?: return
+        if (id == Navigation.ME && model.selected == Navigation.ME) return
+        runCatching {
+            if (id != Navigation.ME) landing.leaveProfile()
+            when {
+                id == Navigation.ME -> landing.openProfile()
+                id == Navigation.POST -> host.composePost.invoke(checkNotNull(model.post.get()))
+                id == Navigation.SEARCH && options.searchDestination == SearchDestination.DIRECT ->
+                    landing.openDirectSearch()
+                else -> host.click.invoke(checkNotNull(model.tap.get()), model.keys.getValue(id))
+            }
+        }.onFailure(::report)
+    }
+
+    private fun hold(id: String) {
+        val model = binding ?: return
+        val key = model.keys[id] ?: return
+        val handler = model.hold.get() ?: return
+        runCatching { host.click.invoke(handler, key) }.onFailure(::report)
+    }
 
     private fun bar(chain: XposedInterface.Chain, glass: Boolean): Any? {
-        val model = binding ?: return chain.proceed()
-        val click = model.tap.get() ?: return chain.proceed()
-        val hold = model.hold.get() ?: return chain.proceed()
-        val post = model.post.get() ?: return chain.proceed()
-        val selected = if (glass) {
-            val destinations = chain.getArg(5) as? List<*> ?: return chain.proceed()
-            val index = chain.getArg(10) as? Int ?: return chain.proceed()
-            destinations.getOrNull(index)
-        } else chain.getArg(3)
-        val current = selected as? Enum<*> ?: return chain.proceed()
-        if (current.name !in model.keys) return chain.proceed()
+        val model = customBinding() ?: return if (glass) chain.proceed() else nativeRow(chain, glass = false)
+        if (model.tabs.isEmpty()) return null
         val composer = chain.getArg(if (glass) 14 else 6)
         host.render(composer, null, ::NavigationBarView) { view ->
             (view as NavigationBarView).bind(
-                model.tabs, current.name, view.context.night, glass,
-                onTap = { id ->
-                    runCatching {
-                        if (id == Navigation.POST) host.composePost.invoke(post)
-                        else host.click.invoke(click, model.keys.getValue(id))
-                    }.onFailure(::report)
-                },
-                onHold = { id ->
-                    runCatching { host.click.invoke(hold, model.keys.getValue(id)) }.onFailure(::report)
-                },
+                model.tabs, model.selected, view.context.night, glass, onTap = ::tap, onHold = ::hold,
             )
         }
         if (mounted.compareAndSet(false, true)) event(if (glass) "glass_rendered" else "classic_rendered")

@@ -53,7 +53,7 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
             item.setOnClickListener(if (onTap != null) OnClickListener { onTap(tab.id) } else null)
             item.isClickable = onTap != null
             item.isFocusable = onTap != null
-            val canHold = onHold != null && tab.id != Navigation.POST
+            val canHold = onHold != null && tab.id != Navigation.POST && tab.id != Navigation.ME
             item.setOnLongClickListener(if (canHold) OnLongClickListener { onHold.invoke(tab.id); true } else null)
             item.isLongClickable = canHold
             item.invalidate()
@@ -91,6 +91,7 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
     private fun Tab.label(zh: Boolean): String {
         val name = when (id) {
             Navigation.POST -> if (zh) "发帖" else "New post"
+            Navigation.ME -> if (zh) "我" else "Me"
             "HOME" -> if (zh) "首页" else "Home"
             "EXPLORE" -> if (zh) "搜索" else "Search"
             "NOTIFICATIONS" -> if (zh) "通知" else "Notifications"
@@ -149,6 +150,14 @@ private class ActionIcon(context: Context) : View(context) {
         pen.style = Paint.Style.STROKE
         path.rewind()
         when (tab.id) {
+            Navigation.ME -> {
+                if (isSelected) pen.style = Paint.Style.FILL
+                drawCircle(0f, -5.5f, 4.35f, pen)
+                path.moveTo(-9f, 9f)
+                path.cubicTo(-8.75f, -.7f, 8.75f, -.7f, 9f, 9f)
+                path.close()
+                drawPath(path, pen)
+            }
             Navigation.POST -> {
                 pen.color = blue
                 pen.style = Paint.Style.FILL

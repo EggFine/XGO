@@ -51,16 +51,27 @@
     <string name="nav_home">Home</string>
     <string name="nav_features">Features</string>
     <string name="nav_about">About</string>
-    <string name="bar_title">Navigation</string>
     <string name="bar_preview">Preview</string>
     <string name="bar_preview_note">Preview only. Connect XGO to a supported framework to save changes.</string>
     <string name="bar_unsupported">Preview only. This layout supports X 12.54.2-prod.01.</string>
-    <string name="bar_note">Restart X after saving. The preview uses the default tab order.</string>
-    <string name="bar_hide_grok">Hide Grok</string>
-    <string name="bar_hide_grok_hint">Remove Grok from the bottom bar.</string>
     <string name="bar_compose">Center the post button</string>
     <string name="bar_compose_hint">Move the floating home button into the bottom bar.</string>
     <string name="bar_search">Search at the top</string>
-    <string name="bar_search_hint">Replace the home logo with a search field and remove Search from the bottom bar.</string>
     <string name="bar_search_preview">Search X</string>
+    <string name="bar_title">Bottom tabs · turn off to hide</string>
+    <string name="bar_note">Restart X to apply changes. All supported tabs are shown in this preview.</string>
+    <string name="bar_availability">Communities and Spaces appear only if X provides them. Me opens your current X profile.</string>
+    <string name="bar_actions">Posting and search</string>
+    <string name="bar_search_hint">Move Search from the bottom bar to the home header. Turn this off to restore your previous tab setting.</string>
+    <string name="hide_trends">Hide trends</string>
+    <string name="hide_trends_hint">Go directly to search instead of Explore. Leave off to see trends.</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_notifications">Alerts</string>
+    <string name="tab_messages">Chat</string>
+    <string name="tab_communities">Communities</string>
+    <string name="tab_spaces">Spaces</string>
+    <string name="tab_me">Me</string>
+    <string name="search_moved">At top</string>
+    <string name="bar_empty">All bottom tabs are hidden</string>
+    <string name="tab_grok" translatable="false">Grok</string>
 </resources>

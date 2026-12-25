@@ -1,34 +1,67 @@
 package com.eggfine.xgo
 
-/** Shared by settings, the preview, and the module process. */
+/** Stable preference keys shared by the settings process and X. */
 internal enum class Option(val key: String) {
+    HIDE_HOME("navigation_hide_home"),
+    HIDE_SEARCH("navigation_hide_search"),
     HIDE_GROK("navigation_hide_grok"),
+    HIDE_NOTIFICATIONS("navigation_hide_notifications"),
+    HIDE_MESSAGES("navigation_hide_messages"),
+    HIDE_COMMUNITIES("navigation_hide_communities"),
+    HIDE_SPACES("navigation_hide_spaces"),
     CENTER_POST("navigation_center_post"),
+    SHOW_ME("navigation_show_me"),
     TOP_SEARCH("navigation_top_search"),
+    HIDE_TRENDS("navigation_hide_trends"),
     TIMING(XTarget.TIME_INITIALIZATION),
 }
 
+internal enum class SearchDestination { EXPLORE, DIRECT }
+
 internal data class Navigation(
-    val hideGrok: Boolean = false,
+    private val hidden: Set<String> = emptySet(),
     val centerPost: Boolean = false,
     val topSearch: Boolean = false,
+    val showMe: Boolean = false,
+    val hideTrends: Boolean = false,
 ) {
-    val enabled get() = hideGrok || centerPost || topSearch
+    val enabled get() = hidden.isNotEmpty() || centerPost || topSearch || showMe || hideTrends
+    val searchDestination get() = if (hideTrends) SearchDestination.DIRECT else SearchDestination.EXPLORE
 
-    fun visible(name: String) = !(hideGrok && name == "GROK" || topSearch && name == "EXPLORE")
+    fun visible(name: String) = name !in hidden && !(topSearch && name == SEARCH)
 
+    /** X's sliding indicator expects at least two tabs and a valid selected index. */
+    fun requiresOwnRow(slots: List<String>, selected: String): Boolean =
+        centerPost || showMe || (hideTrends && SEARCH in slots) || slots.size < 2 || selected !in slots
+
+    /** Work on a display list only. Hidden destinations remain routable inside X. */
     fun slots(tabs: List<String>): List<String> {
         val items = tabs.filter(::visible).toMutableList()
+        if (showMe) items.add(ME)
         if (centerPost) items.add(items.size / 2, POST)
         return items
     }
 
     companion object {
         const val POST = "XGO_NEW_POST"
-        val standard = listOf("HOME", "EXPLORE", "GROK", "NOTIFICATIONS", "DM")
+        const val ME = "XGO_ME"
+        const val SEARCH = "EXPLORE"
+        val hideOptions = linkedMapOf(
+            "HOME" to Option.HIDE_HOME,
+            SEARCH to Option.HIDE_SEARCH,
+            "GROK" to Option.HIDE_GROK,
+            "NOTIFICATIONS" to Option.HIDE_NOTIFICATIONS,
+            "DM" to Option.HIDE_MESSAGES,
+            "COMMUNITIES" to Option.HIDE_COMMUNITIES,
+            "SPACES" to Option.HIDE_SPACES,
+        )
 
         fun from(options: Set<Option>) = Navigation(
-            Option.HIDE_GROK in options, Option.CENTER_POST in options, Option.TOP_SEARCH in options,
+            hidden = hideOptions.filterValues { it in options }.keys,
+            centerPost = Option.CENTER_POST in options,
+            topSearch = Option.TOP_SEARCH in options,
+            showMe = Option.SHOW_ME in options,
+            hideTrends = Option.HIDE_TRENDS in options,
         )
     }
 }
