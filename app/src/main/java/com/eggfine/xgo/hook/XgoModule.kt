@@ -1,0 +1,53 @@
+package com.eggfine.xgo.hook
+
+import android.app.Application
+import android.os.SystemClock
+import android.util.Log
+import com.eggfine.xgo.XTarget
+import io.github.libxposed.api.XposedInterface
+import io.github.libxposed.api.XposedModule
+import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
+import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
+import java.util.concurrent.atomic.AtomicBoolean
+
+class XgoModule : XposedModule() {
+    private val installed = AtomicBoolean()
+    private var process: String? = null
+
+    override fun onModuleLoaded(param: ModuleLoadedParam) {
+        if (!param.isSystemServer) process = param.processName
+    }
+
+    override fun onPackageReady(param: PackageReadyParam) {
+        if (!XTarget.accepts(param.packageName, process, param.isFirstPackage, param.applicationInfo.className)) return
+        if (!installed.compareAndSet(false, true)) return
+        try {
+            if (frameworkProperties and XposedInterface.PROP_CAP_REMOTE == 0L) return
+            val prefs = getRemotePreferences(XTarget.SETTINGS)
+            if (!prefs.getBoolean(XTarget.TIME_INITIALIZATION, false)) return
+
+            val app = Class.forName(XTarget.APPLICATION, false, param.classLoader)
+                .asSubclass(Application::class.java)
+            val method = app.getDeclaredMethod("onCreate")
+            if (method.returnType != Void.TYPE) return
+            hook(method).setId("xgo.application.onCreate")
+                .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
+                .intercept { chain ->
+                    val start = SystemClock.elapsedRealtimeNanos()
+                    // Let X propagate its own exceptions. Never retry or replace its onCreate.
+                    val result = chain.proceed()
+                    val durationUs = (SystemClock.elapsedRealtimeNanos() - start) / 1_000L
+                    report(Log.INFO, "event=application_created duration_us=$durationUs")
+                    result
+                }
+        } catch (e: Exception) {
+            report(Log.WARN, "event=diagnostic_skipped reason=${e.javaClass.simpleName}")
+        } catch (e: LinkageError) {
+            report(Log.WARN, "event=diagnostic_skipped reason=${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun report(priority: Int, message: String) {
+        runCatching { log(priority, "XGO", message) }
+    }
+}

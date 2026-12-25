@@ -1,0 +1,3 @@
+[submodule "vendor/shadow-ui"]
+	path = vendor/shadow-ui
+	url = https://github.com/EggFine/shadow-ui.git

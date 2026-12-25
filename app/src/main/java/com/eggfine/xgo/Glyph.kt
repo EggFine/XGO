@@ -1,0 +1,92 @@
+package com.eggfine.xgo
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.eggfine.shadow.ui.Shadow
+import com.eggfine.shadow.ui.shadowAction
+
+internal enum class Glyph { BACK, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER }
+
+@Composable
+internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
+    val label = stringResource(description)
+    Box(
+        Modifier.size(48.dp).semantics { contentDescription = label }.shadowAction(onClick),
+        contentAlignment = Alignment.Center,
+    ) { GlyphIcon(icon) }
+}
+
+@Composable
+internal fun GlyphIcon(icon: Glyph, muted: Boolean = false) {
+    val color = if (muted) Shadow.colors.muted else Shadow.colors.ink
+    Canvas(Modifier.size(if (muted) 20.dp else 23.dp)) {
+        val line = Stroke(width = 1.65f, cap = StrokeCap.Round)
+        fun edge(x1: Float, y1: Float, x2: Float, y2: Float) =
+            drawLine(color, Offset(x1, y1), Offset(x2, y2), line.width, StrokeCap.Round)
+        scale(size.width / 24f, pivot = Offset.Zero) {
+            when (icon) {
+                Glyph.BACK -> {
+                    edge(14.5f, 5f, 7.5f, 12f)
+                    edge(7.5f, 12f, 14.5f, 19f)
+                }
+                Glyph.ABOUT -> {
+                    drawCircle(color, 9f, Offset(12f, 12f), style = line)
+                    drawCircle(color, 1.1f, Offset(12f, 8f))
+                    edge(12f, 11.5f, 12f, 16.5f)
+                }
+                Glyph.REFRESH -> {
+                    drawArc(color, -21f, 335f, false, Offset(4f, 4f), Size(16f, 16f), style = line)
+                    edge(17.8f, 2.1f, 17.8f, 6.6f)
+                    edge(13.3f, 6.6f, 17.8f, 6.6f)
+                }
+                Glyph.ARROW -> {
+                    edge(6f, 18f, 18f, 6f)
+                    edge(8f, 6f, 18f, 6f)
+                    edge(18f, 6f, 18f, 16f)
+                }
+                Glyph.PHONE -> {
+                    drawRoundRect(
+                        color, Offset(5f, 2f), Size(14f, 20f),
+                        androidx.compose.ui.geometry.CornerRadius(3f), style = line,
+                    )
+                    edge(10.5f, 18.5f, 13.5f, 18.5f)
+                }
+                Glyph.LAYERS -> {
+                    edge(12f, 2.5f, 2.5f, 8f)
+                    edge(12f, 2.5f, 21.5f, 8f)
+                    for (y in listOf(8f, 12f, 16f)) {
+                        edge(2.5f, y, 12f, y + 5f)
+                        edge(21.5f, y, 12f, y + 5f)
+                    }
+                }
+                Glyph.SCOPE -> {
+                    drawCircle(color, 8f, Offset(12f, 12f), style = line)
+                    drawCircle(color, 3f, Offset(12f, 12f), style = line)
+                    edge(12f, 1f, 12f, 4f)
+                    edge(12f, 20f, 12f, 23f)
+                    edge(1f, 12f, 4f, 12f)
+                    edge(20f, 12f, 23f, 12f)
+                }
+                Glyph.TIMER -> {
+                    drawCircle(color, 8.2f, Offset(12f, 13.5f), style = line)
+                    edge(10f, 2f, 14f, 2f)
+                    edge(12f, 9f, 12f, 13.5f)
+                    edge(12f, 13.5f, 15f, 15f)
+                }
+            }
+        }
+    }
+}
