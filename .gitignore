@@ -26,3 +26,5 @@ keystore.properties
 signing.properties
 .DS_Store
 Thumbs.db
+/dist/
+__pycache__/

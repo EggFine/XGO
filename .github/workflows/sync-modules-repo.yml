@@ -1,0 +1,60 @@
+name: Sync to LSPosed modules repo
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      MODULES_REPO_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '已发布的 XGO 标签，例如 v0.1.0-canary'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modules-repo-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check module repository access
+        id: access
+        env:
+          TOKEN: ${{ secrets.MODULES_REPO_TOKEN }}
+        run: |
+          if [[ -n "$TOKEN" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::LSPosed sync skipped. Set MODULES_REPO_TOKEN or run tools/sync_modules.py locally."
+            echo "LSPosed sync skipped. Configure MODULES_REPO_TOKEN and rerun this workflow for the published tag." >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$GITHUB_WORKFLOW" == 'Sync to LSPosed modules repo' ]]; then exit 1; fi
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.access.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - name: Prepare APK checks
+        if: steps.access.outputs.ready == 'true'
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/37.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;37.0.0"
+          fi
+      - name: Publish and verify the same signed APK
+        if: steps.access.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.MODULES_REPO_TOKEN }}
+          SOURCE_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: python3 tools/sync_modules.py "$TAG"

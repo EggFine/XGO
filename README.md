@@ -7,7 +7,7 @@
 
 **English** &ensp; [简体中文](docs/i18n/README.zh-Hans.md) &ensp; [日本語](docs/i18n/README.ja.md) &ensp; [한국어](docs/i18n/README.ko.md) &ensp; [Deutsch](docs/i18n/README.de.md) &ensp; [Français](docs/i18n/README.fr.md) &ensp; [العربية](docs/i18n/README.ar.md)
 
-<img src="docs/images/xgo.svg" alt="XGO 0.5.0">
+<a href="https://github.com/EggFine/XGO/releases"><img src="docs/images/xgo.svg" alt="XGO Canary 0.1.0"></a>
 <img src="docs/images/android.svg" alt="Android 13+">
 <img src="docs/images/api.svg" alt="libxposed API 102">
 <img src="docs/images/x.svg" alt="X 12.54.2-prod.01">
@@ -57,7 +57,7 @@ Moving Search to the top hides the bottom tab until you move it back. Your mode 
 
 Use **Android 13 or later** and **LSPosed with libxposed API 102 and remote preferences**. Navigation changes currently target only **X `12.54.2-prod.01`** (build `312542001`).
 
-1. [Build the APK](#build-from-source) and install `app-debug.apk`. Open your LSPosed manager.
+1. Download the signed APK from [Releases](https://github.com/EggFine/XGO/releases) or the [LSPosed repository](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases). If you have a [debug build](#build-from-source), record your settings before uninstalling it. The release uses a different signing key.
 2. Enable **XGO**, select only **X** (`com.twitter.android`) in its scope, then reopen XGO.
 3. Pick a setting under **Features**. Changes save automatically when connected. Force stop X and reopen it to apply them.
 

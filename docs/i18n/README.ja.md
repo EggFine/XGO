@@ -7,7 +7,7 @@
 
 [English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; **日本語** &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
 
-<img src="../images/xgo.svg" alt="XGO 0.5.0">
+<a href="https://github.com/EggFine/XGO/releases"><img src="../images/xgo.svg" alt="XGO Canary 0.1.0"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
@@ -57,7 +57,7 @@ XGO は Android 版 X（Twitter）をカスタマイズする LSPosed モジュ�
 
 **Android 13 以降**と、**libxposed API 102 およびリモート設定に対応した LSPosed** が必要です。現在、ナビゲーションの変更は **X `12.54.2-prod.01`**（ビルド `312542001`）でのみ有効です。
 
-1. [ソースから APK をビルド](#ソースからビルド)し、`app-debug.apk` をインストールします。LSPosed マネージャーを開きます。
+1. [Releases](https://github.com/EggFine/XGO/releases) または [LSPosed モジュールリポジトリ](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases) から署名済み APK を入手します。[デバッグ版](#ソースからビルド)とは署名が異なるため、設定を控えてから旧版をアンインストールしてください。
 2. XGO を有効にし、スコープで X（`com.twitter.android`）だけを選択してから、XGO を開き直します。
 3. 「機能」で設定を変更します。接続中は自動保存されます。X を強制停止してから開き直すと反映されます。
 

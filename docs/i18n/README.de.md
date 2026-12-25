@@ -7,7 +7,7 @@
 
 [English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; **Deutsch** &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
 
-<img src="../images/xgo.svg" alt="XGO 0.5.0">
+<a href="https://github.com/EggFine/XGO/releases"><img src="../images/xgo.svg" alt="XGO Canary 0.1.0"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
@@ -57,7 +57,7 @@ Die Suche oben blendet den Tab unten vorübergehend aus. Der Modus bleibt beim V
 
 Du brauchst **Android 13 oder neuer** und **LSPosed mit libxposed API 102 und Unterstützung für Remote Preferences**. Die Navigation lässt sich derzeit nur in **X `12.54.2-prod.01`** (Build `312542001`) ändern.
 
-1. [Erstelle die APK](#aus-dem-quellcode-bauen), installiere `app-debug.apk` und öffne den LSPosed-Manager.
+1. Installiere die signierte APK aus den [Releases](https://github.com/EggFine/XGO/releases) oder dem [LSPosed-Modulverzeichnis](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases). Ein [Debug-Build](#aus-dem-quellcode-bauen) hat eine andere Signatur. Notiere deine Einstellungen, bevor du ihn deinstallierst.
 2. Aktiviere XGO und wähle als Ziel ausschließlich X (`com.twitter.android`). Öffne XGO anschließend erneut.
 3. Wähle unter **Funktionen** die gewünschten Optionen. Bei bestehender Verbindung speichert XGO automatisch. Erzwinge das Beenden von X und öffne X erneut.
 

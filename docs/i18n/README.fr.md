@@ -7,7 +7,7 @@
 
 [English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; **Français** &ensp; [العربية](README.ar.md)
 
-<img src="../images/xgo.svg" alt="XGO 0.5.0">
+<a href="https://github.com/EggFine/XGO/releases"><img src="../images/xgo.svg" alt="XGO Canary 0.1.0"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
@@ -57,7 +57,7 @@ Le champ du haut masque temporairement l’onglet du bas. Le mode choisi reste l
 
 Il faut **Android 13 ou une version ultérieure** et **LSPosed avec prise en charge de l’API 102 de libxposed et des préférences à distance**. Les modifications de navigation sont actuellement réservées à **X `12.54.2-prod.01`** (build `312542001`).
 
-1. [Compilez l’APK](#compilation), installez `app-debug.apk` et ouvrez le gestionnaire LSPosed.
+1. Installez l’APK signé depuis les [versions publiées](https://github.com/EggFine/XGO/releases) ou le [dépôt LSPosed](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases). La [version de débogage](#compilation) utilise une autre signature. Notez vos réglages avant de la désinstaller.
 2. Activez XGO. Dans son champ d’application, sélectionnez uniquement X (`com.twitter.android`), puis rouvrez XGO.
 3. Choisissez vos réglages dans **Fonctions**. Une fois la connexion établie, ils sont enregistrés automatiquement. Forcez l’arrêt de X et relancez-le pour les appliquer.
 

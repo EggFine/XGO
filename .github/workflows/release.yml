@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: '版本说明，留空时优先使用 docs/releases 下对应标签的说明'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Check version and reject duplicate tags
+        id: version
+        run: python3 tools/release.py check
+      - uses: ./.github/actions/setup-build
+      - name: Test and build the optimized APK
+        run: >-
+          ./gradlew -PshadowUiPath=vendor/shadow-ui
+          :app:testDebugUnitTest :shadow-ui:testDebugUnitTest :app:assembleRelease --stacktrace
+      - name: Sign, verify and prepare assets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: python3 tools/release.py sign
+      - name: Publish release for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+        run: python3 tools/release.py publish
+
+  sync-modules-repo:
+    needs: release
+    uses: ./.github/workflows/sync-modules-repo.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets:
+      MODULES_REPO_TOKEN: ${{ secrets.MODULES_REPO_TOKEN }}

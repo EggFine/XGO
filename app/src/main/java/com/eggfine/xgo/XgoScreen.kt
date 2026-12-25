@@ -206,7 +206,7 @@ private fun About(modifier: Modifier, clearance: Dp, onRepository: (String) -> U
         modifier.padding(horizontal = ShadowDimensions.pageInset).padding(top = 6.dp, bottom = clearance),
     ) {
         ShadowPageHeader(stringResource(R.string.about))
-        ShadowHero("XGO", "v${BuildConfig.VERSION_NAME}", Modifier.padding(start = 4.dp, bottom = 4.dp)) { XMark(.35f) }
+        ShadowHero("XGO", BuildConfig.VERSION_NAME, Modifier.padding(start = 4.dp, bottom = 4.dp)) { XMark(.35f) }
         ShadowSurface(Modifier.padding(bottom = 18.dp)) {
             ShadowRow(
                 stringResource(R.string.support_xgo),

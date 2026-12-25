@@ -7,7 +7,7 @@
 
 [English](../../README.md) &ensp; [简体中文](README.zh-Hans.md) &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; **العربية**
 
-<img src="../images/xgo.svg" alt="XGO 0.5.0">
+<a href="https://github.com/EggFine/XGO/releases"><img src="../images/xgo.svg" alt="XGO Canary 0.1.0"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
@@ -59,7 +59,7 @@
 
 تحتاج إلى **أندرويد 13 أو أحدث** وإلى **LSPosed يدعم واجهة libxposed API 102 والتفضيلات عن بُعد**. تعمل تعديلات التنقّل حاليًا مع الإصدار **X `12.54.2-prod.01`** فقط (رقم البناء `312542001`).
 
-1. [ابنِ ملف APK من المصدر](#البناء-من-المصدر) وثبّت `app-debug.apk` ثم افتح مدير LSPosed.
+1. ثبّت ملف APK الموقّع من [الإصدارات](https://github.com/EggFine/XGO/releases) أو [مستودع LSPosed](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases). يختلف توقيع [نسخة التصحيح](#البناء-من-المصدر)، لذا دوّن إعداداتك قبل إزالتها.
 2. فعّل XGO وحدد تطبيق X وحده (`com.twitter.android`) ضمن نطاق الوحدة، ثم أعد فتح XGO.
 3. اختر الإعدادات من «الميزات». تُحفظ التغييرات تلقائيًا عند الاتصال بالإطار. أوقِف X إجباريًا ثم افتحه لتطبيق التغييرات.
 

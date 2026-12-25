@@ -7,7 +7,7 @@
 
 [English](../../README.md) &ensp; **简体中文** &ensp; [日本語](README.ja.md) &ensp; [한국어](README.ko.md) &ensp; [Deutsch](README.de.md) &ensp; [Français](README.fr.md) &ensp; [العربية](README.ar.md)
 
-<img src="../images/xgo.svg" alt="XGO 0.5.0">
+<a href="https://github.com/EggFine/XGO/releases"><img src="../images/xgo.svg" alt="XGO Canary 0.1.0"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
@@ -57,7 +57,7 @@ XGO 是面向 Android 版 X（Twitter）的 LSPosed 客制化模块。目前支�
 
 需要 **Android 13 或更高版本**，以及支持 **libxposed API 102 和远程偏好设置的 LSPosed**。当前导航功能仅适配 **X `12.54.2-prod.01`**（版本号 `312542001`）。
 
-1. [从源码构建](#从源码构建)并安装 `app-debug.apk`，打开 LSPosed 管理器。
+1. 从 [Releases](https://github.com/EggFine/XGO/releases) 或 [LSPosed 模块仓库](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases) 下载安装发行版 APK。若已安装[调试版](#从源码构建)，请先记下设置并卸载旧包，两者签名不同。
 2. 启用 XGO，作用域只勾选 X（`com.twitter.android`），再重新打开 XGO。
 3. 在「功能」中选择想改的项目。连接正常时会自动保存，强行停止 X 再重新打开即可生效。
 

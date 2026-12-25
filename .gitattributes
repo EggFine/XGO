@@ -7,3 +7,6 @@ gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary
+*.yml text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
