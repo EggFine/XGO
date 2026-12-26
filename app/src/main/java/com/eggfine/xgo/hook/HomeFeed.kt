@@ -49,6 +49,7 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
         fun report(t: Throwable) {
             if (fallback.compareAndSet(false, true)) log("event=feed_fallback reason=${t.javaClass.simpleName}")
         }
+        renderer.install(module, log, ::report)
         module.hook(list).setId("xgo.feed.home")
             .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
             .intercept { chain ->

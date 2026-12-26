@@ -1,34 +1,37 @@
 package com.eggfine.xgo
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.ScrollableDefaults
-import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
-import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.gestures.snapping.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.eggfine.shadow.ui.Shadow
-import com.eggfine.shadow.ui.ShadowColors
-import com.eggfine.shadow.ui.ShadowPage
-import com.eggfine.shadow.ui.ShadowSection
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.withTranslation
+import com.eggfine.shadow.ui.*
+import com.eggfine.xgo.feed.*
 
 @Composable
 internal fun FeedIcon(style: FeedStyle) {
@@ -56,17 +59,113 @@ internal fun FeedIcon(style: FeedStyle) {
     }
 }
 
-/** A bounded, interactive illustration. It never needs access to X or a signed-in account. */
 @Composable
 internal fun FeedPreview(style: FeedStyle) {
-    ShadowSection(stringResource(R.string.feed_preview)) {
-        ShadowPage(style.ordinal, Modifier.fillMaxWidth().height(184.dp)) { page ->
-            val mode = FeedStyle.entries[page]
+    val language = LocalConfiguration.current.locales[0].language
+    val samples = remember(language) { previewPosts(language) }
+    var expand by remember { mutableStateOf(false) }
+    val dark = Shadow.colors.canvas.luminance() < .42f
+    val full = Label.PREVIEW_FULL.text(language)
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+            ShadowText(stringResource(R.string.feed_preview), Modifier.weight(1f).padding(start = 6.dp),
+                style = Shadow.type.caption, color = Shadow.colors.muted)
+            if (style != FeedStyle.ORIGINAL) ShadowChip(full, emphasized = true) { expand = true }
+        }
+        ShadowSurface {
+            ShadowPage(style.ordinal, Modifier.fillMaxWidth().height(216.dp)) { page ->
+                val mode = FeedStyle.entries[page]
+                if (mode == FeedStyle.ORIGINAL) {
+                    OriginalPreview()
+                } else {
+                    val narrow = mode != FeedStyle.READER
+                    Box(Modifier.fillMaxSize().padding(9.dp)) {
+                        Row(Modifier.fillMaxSize().clearAndSetSemantics {},
+                            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally)) {
+                            repeat(if (narrow) 2 else 1) { i ->
+                                val w = when (mode) {
+                                    FeedStyle.GRID -> 177.dp
+                                    FeedStyle.PAGES -> 360.dp
+                                    else -> 382.dp
+                                }
+                                val slot = when (mode) {
+                                    FeedStyle.GRID -> Modifier.width(118.dp)
+                                    FeedStyle.PAGES -> Modifier.width(135.dp)
+                                    else -> Modifier.weight(1f)
+                                }
+                                val modifier = slot.fillMaxHeight()
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .layout { m, constraints ->
+                                        val width = w.roundToPx()
+                                        val scale = constraints.maxWidth.toFloat() / width
+                                        val height = (constraints.maxHeight / scale.coerceAtLeast(.1f)).toInt()
+                                        val item = m.measure(Constraints.fixed(width, height))
+                                        layout(constraints.maxWidth, constraints.maxHeight) {
+                                            item.placeWithLayer(0, 0) {
+                                                transformOrigin = TransformOrigin(0f, 0f)
+                                                scaleX = scale
+                                                scaleY = scale
+                                            }
+                                        }
+                                    }
+                                SampleView(samples[if (mode == FeedStyle.GRID) i + 1 else i], mode, dark, modifier) {}
+                            }
+                        }
+                        Box(Modifier.matchParentSize().clickable(onClickLabel = full) { expand = true })
+                    }
+                }
+            }
+        }
+    }
+    if (expand) FullPreview(style, language, dark, samples) { expand = false }
+}
+
+@Composable
+private fun OriginalPreview() {
+    val ink = Shadow.colors.ink
+    val colors = Shadow.colors
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 11.dp)) {
+        items(5) { i ->
+            Canvas(Modifier.fillMaxWidth().height(102.dp)) {
+                val left = 25.dp.toPx()
+                val width = size.width - left
+                val avatar = 9.dp.toPx()
+                drawCircle(colors.accent.copy(.55f), avatar, Offset(avatar, avatar))
+                repeat(3) { line ->
+                    drawRoundRect(ink.copy(if (line == 0) .48f else .20f),
+                        Offset(left, (3 + line * 10).dp.toPx()),
+                        Size(width * listOf(.39f, .91f, .63f)[line], 3.5.dp.toPx()), CornerRadius(5f))
+                }
+                val photo = PreviewPictures.scene(i)
+                val c = drawContext.canvas.nativeCanvas
+                c.withTranslation(left, 34.dp.toPx()) {
+                    photo.setBounds(0, 0, width.toInt(), 55.dp.roundToPx())
+                    photo.draw(c)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts: List<Post>, close: () -> Unit) {
+    val pages = mode == FeedStyle.PAGES
+    val grid = mode == FeedStyle.GRID
+    var detail by remember { mutableStateOf<Post?>(null) }
+    Dialog(onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val bg = if (pages) Color(0xff171717) else Shadow.colors.canvas
+        Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlyphButton(Glyph.BACK, R.string.back_to_features, close)
+                ShadowText(mode.title.text(language), style = Shadow.type.body, color = if (pages) Color.White else Shadow.colors.ink)
+                Spacer(Modifier.weight(1f))
+                ShadowText(Label.PREVIEW_FULL.text(language), style = Shadow.type.caption,
+                    color = if (pages) Color(0xffb8b8bd) else Shadow.colors.muted)
+            }
             val state = rememberLazyListState()
-            val snap = mode == FeedStyle.PAGES
-            val grid = mode == FeedStyle.GRID
-            val palette = Shadow.colors
-            val fling = if (snap) {
+            val fling = if (pages) {
                 val provider = remember(state) {
                     val native = SnapLayoutInfoProvider(state, SnapPosition.Start)
                     object : SnapLayoutInfoProvider by native {
@@ -79,125 +178,51 @@ internal fun FeedPreview(style: FeedStyle) {
                 modifier = Modifier.fillMaxSize(),
                 state = state,
                 flingBehavior = fling,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = if (snap) 0.dp else 10.dp),
-                verticalArrangement = Arrangement.spacedBy(if (snap) 0.dp else 8.dp),
+                contentPadding = PaddingValues(if (pages) 0.dp else 9.dp),
+                verticalArrangement = Arrangement.spacedBy(if (pages) 0.dp else 8.dp),
             ) {
-                items(if (grid) 5 else 10) { index ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        val columns = if (grid) 2 else 1
-                        repeat(columns) { col ->
-                            val height = when (mode) {
-                                FeedStyle.ORIGINAL -> 107.dp
-                                FeedStyle.GRID -> if ((index + col) % 2 == 0) 140.dp else 127.dp
-                                FeedStyle.READER -> 136.dp
-                                FeedStyle.PAGES -> 184.dp
-                            }
-                            Canvas(Modifier.weight(1f).height(height).clearAndSetSemantics {}) {
-                                miniPost(index * columns + col, mode, palette)
-                            }
+                items(if (grid) posts.size / 2 else posts.size) { i ->
+                    val size = if (pages) Modifier.fillParentMaxSize() else Modifier.fillMaxWidth()
+                    Row(size, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(if (grid) 2 else 1) { col ->
+                            val post = posts[if (grid) (2*i + col + 1) % posts.size else i]
+                            SampleView(post, mode, dark, Modifier.weight(1f).then(
+                                if (pages) Modifier.fillMaxHeight() else Modifier
+                            )) { detail = post }
                         }
                     }
                 }
             }
         }
     }
-}
-
-private fun DrawScope.miniPost(index: Int, mode: FeedStyle, palette: ShadowColors) {
-    val w = size.width
-    val h = size.height
-    val page = mode == FeedStyle.PAGES
-    val compact = mode == FeedStyle.GRID
-    val original = mode == FeedStyle.ORIGINAL
-    val reading = mode == FeedStyle.READER
-    val dark = palette.canvas.luminance() < .42f
-    val top = if (page) 9.dp.toPx() else 0f
-    val card = if (original) 0f else 8.dp.toPx()
-    val left = card + if (original) 21.dp.toPx() else 0f
-    val width = w - card - left
-    val ink = palette.ink
-    fun line(x: Float, y: Float, width: Float, thick: Float, alpha: Float) =
-        drawRoundRect(ink.copy(alpha = alpha), Offset(x,y), Size(width,thick), CornerRadius(thick / 2))
-
-    if (!original) {
-        drawRoundRect(if (dark) Color(0xff222b36) else Color(0xffeef3f8),
-            Offset(0f, top), Size(w, h - 2*top), CornerRadius(11.dp.toPx()))
-    }
-    val avatar = if (original) 8.dp.toPx() else 5.dp.toPx()
-    val y = top + if (original) avatar + 2.dp.toPx() else 14.dp.toPx()
-    val x = if (original) avatar else card + avatar
-    drawCircle(if (index % 2 == 0) Color(0xff559abe) else Color(0xffe5a37c), avatar, Offset(x,y))
-    drawCircle(Color.White.copy(.80f), avatar * .31f, Offset(x, y-avatar*.22f))
-    drawArc(Color.White.copy(.80f), 180f, 180f, true,
-        Offset(x-avatar*.6f,y+avatar*.16f),Size(avatar*1.2f,avatar*.8f))
-    val byline = if (original) left else left + avatar*2 + 4.dp.toPx()
-    line(byline,y-1.5.dp.toPx(),width * .25f,3.dp.toPx(),.55f)
-    line(byline+width*.29f,y-1.5.dp.toPx(),width*.13f,3.dp.toPx(),.16f)
-    val thickness = if (reading) 4.5.dp.toPx() else 3.dp.toPx()
-    val start = y+10.dp.toPx()
-    line(left, start, width * .91f, thickness, if (reading) .64f else .33f)
-    line(left, start+thickness+4.dp.toPx(), width * (.52f + .06f*(index%4)), thickness, .20f)
-    val pictureTop = start + 2*thickness + 10.dp.toPx()
-    val pictureBottom = h - top - 19.dp.toPx()
-    val rect = Rect(left, pictureTop, left + width, pictureBottom)
-    clipPath(Path().apply { addRoundRect(RoundRect(rect, CornerRadius(6.dp.toPx()))) }) {
-        translate(rect.left, rect.top) { landscape(index, rect.width, rect.height) }
-    }
-    val actionY = pictureBottom + 9.dp.toPx()
-    repeat(if (compact) 3 else 5) { action ->
-        val centerX = left + 4.dp.toPx() + width * action / (if (compact) 3.2f else 5.2f)
-        drawCircle(ink.copy(.36f), 2.3.dp.toPx(), Offset(centerX,actionY), style = Stroke(.95.dp.toPx()))
-        line(centerX + 5.dp.toPx(), actionY - 1.dp.toPx(), 8.dp.toPx(), 2.dp.toPx(), .17f)
-    }
-    if (original) line(0f,h-1f,w,1f,.10f)
-}
-
-private class Scene(val sky: List<Color>, val far: Color, val near: Color, val shore: Color, val sunX: Float)
-
-private val scenes = listOf(
-    Scene(listOf(Color(0xff6196cc), Color(0xffa5d9e9), Color(0xfff3efd5)),
-        Color(0xff5996ae), Color(0xff287488), Color(0xff185166), .70f),
-    Scene(listOf(Color(0xffbc91b6), Color(0xffffc49d), Color(0xffffeacf)),
-        Color(0xffba7683), Color(0xff875c7e), Color(0xff493e62), .26f),
-    Scene(listOf(Color(0xff86bbbf), Color(0xffd7eacc), Color(0xffffe7a9)),
-        Color(0xff76ad98), Color(0xff387c74), Color(0xff175455), .48f),
-    Scene(listOf(Color(0xff313662), Color(0xff978bce), Color(0xffe4c5dc)),
-        Color(0xff8170a5), Color(0xff545581), Color(0xff2b3051), .78f),
-)
-
-private fun DrawScope.landscape(index: Int, w: Float, h: Float) {
-    val scene = scenes[index % scenes.size]
-    val sky = scene.sky
-    drawRect(Brush.verticalGradient(sky, endY = h * .78f), size = Size(w,h))
-    val sun = Offset(w * scene.sunX, h * (.29f + (index % 3) * .045f))
-    drawCircle(Brush.radialGradient(listOf(Color(0xaffff2cb),Color.Transparent),sun,h*.46f),h*.46f,sun)
-    drawCircle(Color(0xfffff6d9),h*.123f,sun)
-    fun ridge(offset: Float, color: Color) {
-        val path = Path().apply {
-            moveTo(0f,h)
-            lineTo(0f,h * (.32f + offset))
-            cubicTo(.14f*w, (.7f + offset)*h, .21f*w, (.1f + offset)*h, .37f*w, (.49f + offset)*h)
-            cubicTo(.53f*w, (.82f + offset)*h, .72f*w, (.16f + offset)*h, w, (.41f + offset)*h)
-            lineTo(w,h)
-            close()
+    detail?.let { post ->
+        Dialog(onDismissRequest = { detail = null }) {
+            ShadowSurface {
+                Column(Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ShadowText("@${post.author}", style = Shadow.type.body)
+                    ShadowText(post.text, style = Shadow.type.body)
+                    ShadowChip(stringResource(R.string.cancel_action)) { detail = null }
+                }
+            }
         }
-        drawPath(path,color)
     }
-    ridge(.04f + .03f * (index % 3), scene.far)
-    scale(-1f, 1f, Offset(w/2,h/2)) {
-        ridge(.16f + .04f * (index % 2), scene.near)
-    }
-    drawRect(Brush.verticalGradient(listOf(sky[1],sky[0]), startY=h*.72f,endY=h),
-        Offset(0f,h*.72f),Size(w,h*.28f))
-    for (i in 0..4) {
-        val span = (.12f-.014f*i)*h
-        val y = h*(.755f+.049f*i)
-        drawLine(Color.White.copy(.72f), Offset(sun.x-span,y), Offset(sun.x+span,y), .85.dp.toPx())
-    }
-    drawPath(Path().apply {
-        moveTo(0f,h*.63f); quadraticTo(w*.14f,h*.72f,w*.34f,h)
-        lineTo(0f,h); close()
-        moveTo(w,h*.52f); quadraticTo(w*.89f,h*.8f,w*.73f,h)
-        lineTo(w,h); close()
-    }, scene.shore)
+}
+
+@Composable
+private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Modifier, open: () -> Unit) {
+    var sample by remember(post) { mutableStateOf(post) }
+    AndroidView(
+        factory = { PostView(it) }, modifier = modifier,
+        update = { view ->
+            view.bind(sample, mode, dark, 0, PreviewPictures, PostEvents { action, _, _ ->
+                val counter = sample.counters[action]
+                if (action in listOf(Action.LIKE, Action.BOOKMARK, Action.REPOST) && counter != null) {
+                    val changed = counter.copy(active = !counter.active,
+                        value = counter.value?.plus(if (counter.active) -1 else 1))
+                    sample = sample.copy(counters = sample.counters + (action to changed))
+                } else open()
+            })
+        },
+    )
 }

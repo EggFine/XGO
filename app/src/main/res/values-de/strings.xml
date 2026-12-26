@@ -103,9 +103,9 @@
     <string name="less_items">Weniger anzeigen</string>
     <string name="feed_layout">Layout der Startseite</string>
     <string name="feed_original">Die ursprüngliche Ansicht von X beibehalten.</string>
-    <string name="feed_grid">Zwei benachbarte Beiträge nebeneinander anzeigen.</string>
-    <string name="feed_reader">Eine Spalte mit größerer Schrift und mehr Abstand.</string>
-    <string name="feed_pages">Vertikal wischen und beim nächsten Beitrag einrasten.</string>
-    <string name="feed_scope">Nur für „Für dich“ und „Folge ich“ auf der Startseite. Lange Beiträge lassen sich scrollen. Andere Inhalte behalten ihr Layout.</string>
-    <string name="feed_preview">Zum Testen wischen</string>
+    <string name="feed_grid">Fotos in voller Breite, darunter Name und Likes.</string>
+    <string name="feed_reader">Überschrift und Auszug vor Bild und Name.</string>
+    <string name="feed_pages">Vertikal durch Beiträge und seitlich durch Fotos wischen. Tippen zum Weiterlesen.</string>
+    <string name="feed_scope">Für Text und Fotos in „Für dich“ und „Folge ich“. Videos und Inhaltswarnungen behalten das Layout von X.</string>
+    <string name="feed_preview">Vorschau</string>
 </resources>

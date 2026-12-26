@@ -103,9 +103,9 @@
     <string name="less_items">Afficher moins</string>
     <string name="feed_layout">Mise en page</string>
     <string name="feed_original">Conserver le fil habituel de X.</string>
-    <string name="feed_grid">Parcourir deux posts côte à côte.</string>
-    <string name="feed_reader">Une colonne avec un texte plus grand et plus d’espace.</string>
-    <string name="feed_pages">Balayer verticalement pour passer d’un post à l’autre.</string>
-    <string name="feed_scope">Uniquement pour « Pour vous » et « Abonnements » sur l’accueil. Les longs posts défilent et les autres éléments gardent leur présentation.</string>
-    <string name="feed_preview">Balayez pour essayer</string>
+    <string name="feed_grid">Photos pleine largeur, auteur et mentions J’aime en dessous.</string>
+    <string name="feed_reader">Le titre et le résumé précèdent la photo et la signature.</string>
+    <string name="feed_pages">Balayez verticalement pour les posts et horizontalement pour les photos. Touchez pour lire la suite.</string>
+    <string name="feed_scope">Pour les textes et photos des fils Pour vous et Abonnements. Les vidéos et les avertissements gardent la présentation de X.</string>
+    <string name="feed_preview">Aperçu</string>
 </resources>

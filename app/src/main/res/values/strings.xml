@@ -103,9 +103,9 @@
     <string name="less_items">Show fewer items</string>
     <string name="feed_layout">Home layout</string>
     <string name="feed_original">Keep the original X timeline.</string>
-    <string name="feed_grid">Browse adjacent posts side by side.</string>
-    <string name="feed_reader">Read in a single column with larger type and more space.</string>
-    <string name="feed_pages">Swipe vertically to snap to one post at a time.</string>
-    <string name="feed_scope">Applies to For You and Following on Home. Long posts can scroll. Other modules keep their original layout.</string>
-    <string name="feed_preview">Swipe to preview</string>
+    <string name="feed_grid">See photos edge to edge, with the author and likes below.</string>
+    <string name="feed_reader">Read the headline and summary before the photo and byline.</string>
+    <string name="feed_pages">Swipe up for posts, sideways for photos. Tap to read more.</string>
+    <string name="feed_scope">For text and photo posts in For You and Following. Videos, content warnings and special posts keep their original layout.</string>
+    <string name="feed_preview">Layout preview</string>
 </resources>

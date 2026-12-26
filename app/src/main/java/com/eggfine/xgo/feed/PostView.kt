@@ -1,0 +1,359 @@
+package com.eggfine.xgo.feed
+
+import android.content.Context
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.graphics.drawable.toDrawable
+import com.eggfine.xgo.FeedStyle
+import com.eggfine.xgo.Label
+import java.text.DateFormat
+import java.util.Date
+import kotlin.math.*
+
+/** Used unchanged by both the local sample and the host AndroidView. */
+internal class PostView(context: Context) : ViewGroup(context) {
+    private val d = resources.displayMetrics.density
+    private fun dp(value: Int) = (value * d).roundToInt()
+    private val locale = resources.configuration.locales[0]
+    private val language = locale.language
+    private fun Label.localized() = text(language)
+    private val clock = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+    private val cells = mutableMapOf<View, Rect>()
+    private fun <V : View> child(view: V): V {
+        addView(view)
+        return view
+    }
+    private fun label(bold: Boolean = false) = child(TextView(context).apply {
+        typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) 650 else 400, false)
+        includeFontPadding = false
+        setTextIsSelectable(false)
+        ellipsize = TextUtils.TruncateAt.END
+        breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+    })
+
+    private val gallery = child(PostPhotos(context))
+    private val title = label(true)
+    private val body = label()
+    private val fade = child(View(context))
+    private val author = label(true)
+    private val timestamp = label()
+    private val avatar = child(PostImage(context).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP })
+    private val initial = label(true)
+    private val read = label(true)
+    private val reply = label()
+    private val buttons = listOf(Action.LIKE, Action.REPLY, Action.BOOKMARK, Action.SHARE, Action.REPOST)
+        .associateWith { child(PostControl(context, it)) }
+    private var post: Post? = null
+    private var style = FeedStyle.ORIGINAL
+    private var dark = false
+    private var pageHeight = 0
+    private var listener: PostEvents? = null
+    private var onFailure: (Throwable) -> Unit = {}
+    private var shown = emptyList<PostControl>()
+    private val rail get() = style == FeedStyle.PAGES
+    private val grid get() = style == FeedStyle.GRID
+    private val ink get() = if (rail || dark) 0xfffafafa.toInt() else 0xff15181d.toInt()
+    private val muted get() = if (rail || dark) 0xffa6a8ae.toInt() else 0xff626d78.toInt()
+
+    init {
+        layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+        setOnClickListener { fire(Action.OPEN) }
+        read.setOnClickListener { fire(Action.OPEN) }
+        reply.setOnClickListener { fire(Action.REPLY) }
+        gallery.onPhoto = { fire(Action.PHOTO, it) }
+        for (view in listOf(author, avatar, initial)) view.setOnClickListener { fire(Action.AUTHOR) }
+        for ((action, view) in buttons) view.setOnClickListener {
+            fire(if (action == Action.REPLY) Action.OPEN else action)
+        }
+    }
+
+    private fun fire(action: Action, index: Int = 0) {
+        runCatching { listener?.onAction(action, index, this) }.onFailure(onFailure)
+    }
+
+    private fun shape(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
+    fun bind(model: Post, mode: FeedStyle, night: Boolean, height: Int, images: PostImages,
+             events: PostEvents, report: (Throwable) -> Unit = {}) {
+        listener = events
+        onFailure = report
+        if (model == post && style == mode && dark == night && pageHeight == height) return
+        post = model
+        style = mode
+        dark = night
+        pageHeight = height
+        val picture = model.photos.isNotEmpty()
+        val paper = if (dark) 0xff1a1e22.toInt() else Color.WHITE
+        background = when {
+            rail && picture -> Color.BLACK.toDrawable()
+            rail -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xff202020.toInt(), 0xff202020.toInt(), 0xff131313.toInt()))
+            else -> shape(paper, if (grid) 13 else 17)
+        }
+        clipToOutline = !rail
+        gallery.background = when {
+            rail -> null
+            else -> shape(if (dark) 0xff2c3338.toInt() else 0xffe8eef1.toInt(), if (grid) 0 else 10)
+        }
+        gallery.clipToOutline = !rail && !grid
+        gallery.bind(model, images, rail, report)
+        val copy = splitText(model.text)
+        title.text = if (grid && picture) model.text.substringBefore('\n') else copy.headline
+        body.text = when {
+            grid && picture -> ""
+            rail -> copy.body
+            else -> copy.body.replace("\n\n", "\n")
+        }
+        title.setTextColor(ink)
+        body.setTextColor(if (rail) 0xffeeeeee.toInt() else if (dark) 0xffcbd2da.toInt() else 0xff46505a.toInt())
+        title.setLineSpacing(0f, if (rail) 1.15f else 1.09f)
+        body.setLineSpacing(0f, if (rail) 1.34f else 1.21f)
+        title.letterSpacing = if (rail) .012f else 0f
+        body.letterSpacing = if (rail) .024f else 0f
+        localeText(model)
+        val fadeColor = if (picture) Color.BLACK else 0xff1b1b1b.toInt()
+        fade.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(fadeColor and 0x00ffffff, fadeColor))
+        read.background = shape(Color.TRANSPARENT, 50, 0x55ffffff)
+        read.gravity = Gravity.CENTER
+        read.setTextColor(ink)
+        read.text = Label.READ_POST.localized()
+        reply.background = shape(0x1fffffff, 50)
+        reply.setPaddingRelative(dp(18), 0, dp(18), 0)
+        reply.setTextColor(0xffb8b8bc.toInt())
+        reply.text = Label.POST_REPLY.localized()
+        avatar.setPadding(0, 0, 0, 0)
+        avatar.background = shape(if (rail) Color.WHITE else 0xffcad8ea.toInt(), 100)
+        avatar.clipToOutline = true
+        avatar.foreground = if (rail) shape(Color.TRANSPARENT, 100, Color.WHITE) else null
+        avatar.contentDescription = model.author
+        avatar.bind(model.avatar, images, onFailure)
+        initial.setTextColor(0xff244a61.toInt())
+        initial.background = shape(0xffc2dae9.toInt(), 100)
+        initial.gravity = Gravity.CENTER
+        initial.text = model.author.takeIf { it.isNotEmpty() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }
+        val order = when {
+            grid -> listOf(Action.LIKE)
+            rail -> listOf(Action.LIKE, Action.REPLY, Action.BOOKMARK, Action.SHARE)
+            else -> listOf(Action.LIKE, Action.REPLY, Action.REPOST, Action.BOOKMARK, Action.SHARE)
+        }
+        shown = order.mapNotNull { action ->
+            if (action !in model.counters && action != Action.REPLY) return@mapNotNull null
+            buttons.getValue(action).also { it.bind(model.counters[action], rail, muted, language) }
+        }
+        requestLayout()
+    }
+
+    private fun localeText(model: Post) {
+        val nick = if (rail) "@${model.author.removePrefix("@")}" else model.author
+        author.text = nick
+        author.setTextColor(if (grid) muted else ink)
+        timestamp.text = if (model.timestamp > 0) clock.format(Date(model.timestamp)) else "@${model.handle}"
+        timestamp.setTextColor(muted)
+    }
+
+    private fun put(view: View, x: Int, y: Int, w: Int, h: Int) {
+        if (w <= 0 || h <= 0) return
+        view.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        val left = if (layoutDirection == LAYOUT_DIRECTION_RTL && !rail) contentWidth - x - w else x
+        cells[view] = Rect(left, y, left + w, y + h)
+    }
+
+    private fun TextView.font(size: Float) {
+        val scale = resources.configuration.fontScale.coerceIn(.85f, if (rail) 1.18f else 1.35f)
+        val px = size * d * scale
+        if (abs(textSize - px) > .05f) setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
+    }
+
+    private fun lines(view: TextView, x: Int, y: Int, w: Int, size: Float,
+                      limit: Int, available: Int = Int.MAX_VALUE): Int {
+        if (view.text.isNullOrBlank() || w < 1 || available <= 0) return 0
+        view.font(size)
+        val fit = if (available == Int.MAX_VALUE) limit else min(limit, max(1, available / view.lineHeight.coerceAtLeast(1)))
+        if (view.maxLines != fit) view.maxLines = fit
+        view.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED)
+        // A font fallback (CJK, Arabic, emoji) can be taller than TextView.lineHeight.
+        while (view.measuredHeight > available && view.maxLines > 1) {
+            view.maxLines = min(view.maxLines - 1, view.lineCount.coerceAtLeast(2) - 1)
+            view.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED)
+        }
+        if (view.measuredHeight > available) return 0
+        val h = view.measuredHeight
+        put(view, x, y, w, h)
+        return h
+    }
+
+    private fun face(model: Post, x: Int, y: Int, side: Int) {
+        initial.font(side / d * .52f)
+        put(if (model.avatar.isNullOrBlank()) initial else avatar, x, y, side, side)
+    }
+
+    private var contentWidth = 0
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        contentWidth = MeasureSpec.getSize(widthMeasureSpec)
+        cells.clear()
+        val model = post
+        val height = when {
+            model == null || contentWidth == 0 -> 0
+            rail -> {
+                val bounded = MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED
+                val viewport = when {
+                    pageHeight > 0 -> pageHeight
+                    bounded -> MeasureSpec.getSize(heightMeasureSpec)
+                    else -> resources.displayMetrics.heightPixels - dp(156)
+                }
+                page(model, contentWidth, viewport)
+                viewport
+            }
+            grid -> tile(model, contentWidth)
+            else -> article(model, contentWidth)
+        }
+        setMeasuredDimension(contentWidth, resolveSize(height, heightMeasureSpec))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        for (i in 0 until childCount) {
+            val view = getChildAt(i)
+            val rect = cells[view]
+            if (rect == null) view.layout(0, 0, 0, 0)
+            else view.layout(rect.left, rect.top, rect.right, rect.bottom)
+        }
+    }
+
+    /** Cover and caption have the whole column. The byline is a compact footer. */
+    private fun tile(model: Post, w: Int): Int {
+        val edge = dp(10)
+        val inner = w - 2 * edge
+        val media = model.photos.firstOrNull()
+        val cover = min((w * 1.09f).roundToInt(), dp(240))
+        val footer = cover + dp(58)
+        if (media != null) {
+            put(gallery, 0, 0, w, cover)
+            lines(title, edge, cover + dp(9), inner, 14f, 2, dp(45))
+        } else {
+            val h = lines(title, edge, dp(17), inner, 18f, 4, footer - dp(26))
+            lines(body, edge, dp(28) + h, inner, 14f, 8, footer - dp(37) - h)
+        }
+        val authorSize = dp(21)
+        val actions = if (shown.isEmpty()) 0 else min(dp(62), (w * .33f).roundToInt())
+        val y = footer + dp(1)
+        face(model, edge, y + dp(8), authorSize)
+        author.font(11.8f)
+        author.maxLines = 1
+        put(author, edge + dp(26), y, inner - dp(26) - actions, dp(37))
+        shown.firstOrNull()?.let { put(it, w - actions - dp(4), footer - dp(4), actions, dp(44)) }
+        return footer + dp(44)
+    }
+
+    private fun article(model: Post, w: Int): Int {
+        val edge = dp(16)
+        val inner = w - edge * 2
+        var y = dp(17)
+        y += lines(title, edge, y, inner, 20f, 3)
+        if (body.text.isNotBlank()) {
+            y += dp(10)
+            y += lines(body, edge, y, inner, 16f, 6)
+        }
+        model.photos.firstOrNull()?.let {
+            val h = (inner * it.height / it.width.coerceAtLeast(1)).coerceIn(dp(130), dp(254))
+            if (title.text.isNotBlank()) y += dp(13)
+            put(gallery, edge, y, inner, h)
+            y += h
+        }
+        y += dp(15)
+        face(model, edge, y, dp(32))
+        author.maxLines = 1
+        timestamp.maxLines = 1
+        author.font(13.5f)
+        timestamp.font(11f)
+        put(author, edge + dp(41), y - dp(2), inner - dp(41), dp(19))
+        put(timestamp, edge + dp(41), y + dp(17), inner - dp(41), dp(16))
+        y += dp(38)
+        val each = inner / shown.size.coerceAtLeast(1)
+        shown.forEachIndexed { i, button -> put(button, edge + each * i, y, each, dp(41)) }
+        return y + dp(45)
+    }
+
+    /** Pure text and photography use different vertical anchors, sharing a fixed action rail. */
+    private fun page(model: Post, w: Int, h: Int) {
+        val hasImage = model.photos.isNotEmpty()
+        val compact = h < dp(535)
+        val short = h < dp(415)
+        val side = if (short) dp(50) else dp(62)
+        val bottom = h - dp(11)
+        val hasReply = model.counters[Action.REPLY]?.enabled == true
+        val bylineBottom = if (hasReply && !short) bottom - dp(55) else bottom
+        if (hasReply && !short) {
+            reply.maxLines = 1
+            reply.font(15f)
+            put(reply, dp(13), bottom - dp(42), w - dp(26), dp(42))
+        }
+        val byline = bylineBottom - dp(if (short) 29 else 54)
+        val margin = dp(if (compact) 17 else 24)
+        val lineWidth = w - side - margin - dp(13)
+        val bylineX = dp(15)
+        author.maxLines = 1
+        author.font(if (short) 15f else 18f)
+        put(author, bylineX, byline, w - side - bylineX, dp(27))
+        if (!short) {
+            timestamp.maxLines = 1
+            timestamp.font(12f)
+            put(timestamp, bylineX, byline + dp(28), w - side - bylineX, dp(23))
+        }
+
+        val last = bylineBottom - dp(3)
+        val step = min(dp(if (compact) 57 else 71), (last - dp(6)) / (shown.size + 1))
+        val face = min(dp(48), (step * .80f).roundToInt())
+        val start = last - step * shown.size
+        face(model, w - (side + face) / 2, start - (step + face) / 2, face)
+        shown.forEachIndexed { i, view -> put(view, w - side, start + step * i, side, step) }
+
+        val top = if (hasImage) {
+            val ratio = if (model.text.isBlank()) 1f else if (body.text.isBlank()) .64f else .48f
+            val photoHeight = min((byline * ratio).roundToInt(), byline)
+            put(gallery, 0, 0, w, photoHeight)
+            photoHeight + dp(if (compact) 2 else 9)
+        } else if (short) dp(12) else if (model.text.length < 60 && !model.hasMore) {
+            (h * .22f).roundToInt()
+        } else dp(if (compact) 24 else 39)
+
+        val textBottom = byline - dp(if (short) 6 else 18)
+        val showButton = !short && textBottom - top > dp(100) &&
+            (model.hasMore || model.text.length > (if (hasImage) 40 else 100) || body.text.count { it == '\n' } >= 2)
+        val buttonY = textBottom - dp(if (compact) 36 else 42)
+        val copyEnd = if (showButton) buttonY - dp(12) else textBottom
+        val space = copyEnd - top
+        val titleSize = min(if (compact) 22f else 29f, lineWidth / d / 9.8f)
+        val headline = lines(title, margin, top, lineWidth, titleSize.coerceAtLeast(17f),
+            if (short) 2 else 3, if (body.text.isEmpty()) space else (space * .67f).toInt())
+        val bodyTop = top + headline + dp(if (compact || hasImage) 10 else 18)
+        val bodyHeight = lines(body, margin, bodyTop, lineWidth, if (compact) 15f else 17f, 30, copyEnd - bodyTop)
+        val clipped = listOf(title, body).any { label ->
+            val layout = label.layout
+            label.text.isNotBlank() && (label !in cells || layout == null ||
+                (layout.lineCount > 0 && layout.getEllipsisCount(layout.lineCount - 1) > 0))
+        }
+        if (showButton) {
+            if (bodyHeight > 0 && (clipped || model.hasMore)) {
+                val y = min(bodyTop + bodyHeight, buttonY)
+                put(fade, margin, y - dp(38), lineWidth, dp(40))
+            }
+            val bw = min(dp(190), lineWidth)
+            read.maxLines = 1
+            read.font(16f)
+            put(read, margin + (lineWidth - bw) / 2, buttonY, bw, textBottom - buttonY)
+        }
+    }
+}

@@ -27,6 +27,11 @@ internal enum class UiSite(val owner: String, val member: String, vararg types: 
         "androidx.compose.foundation.lazy.q0", "androidx.compose.foundation.layout.a3",
         "androidx.compose.foundation.gestures.a3", F1, MODIFIER, MODIFIER, COMPOSER, INT,
     ),
+    FEED_ITEM(
+        "com.x.ui.common.media.e3", "h",
+        "com.x.urt.scroll.y", BOOL, "androidx.compose.foundation.layout.a3", MODIFIER, BOOL,
+        "com.x.urt.f4", COMPOSER, INT, INT,
+    ),
     ANDROID_VIEW(
         "androidx.compose.ui.viewinterop.g", "a",
         F1, MODIFIER, F1, COMPOSER, INT, INT,
