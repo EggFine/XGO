@@ -22,6 +22,11 @@ private const val REFRESH = "com.x.home.tabbed.refresh.s"
  * complete declarations of the 312542001 UI entry points, not just their arity.
  */
 internal enum class UiSite(val owner: String, val member: String, vararg types: String) {
+    FEED(
+        "com.x.urt.ui.t1", "c",
+        "androidx.compose.foundation.lazy.q0", "androidx.compose.foundation.layout.a3",
+        "androidx.compose.foundation.gestures.a3", F1, MODIFIER, MODIFIER, COMPOSER, INT,
+    ),
     ANDROID_VIEW(
         "androidx.compose.ui.viewinterop.g", "a",
         F1, MODIFIER, F1, COMPOSER, INT, INT,

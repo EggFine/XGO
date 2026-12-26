@@ -46,6 +46,7 @@ class SettingsStorageTest {
             options = setOf(Option.SHOW_ME, Option.CENTER_POST, Option.TIMING),
             drawer = DrawerPreferences(setOf(DrawerItem.PREMIUM, DrawerItem.LISTS), setOf(DrawerItem.LISTS)),
             search = SearchDestination.HISTORY,
+            feed = FeedStyle.PAGES,
         )
         assertTrue(before.writeTo(preferences))
         assertEquals(1, writes)
@@ -58,6 +59,16 @@ class SettingsStorageTest {
         val reset = before.resetPage(Section.CHANGES)
         reset.writeTo(preferences)
         assertEquals(ModuleSettings(setOf(Option.TIMING)), ModuleSettings.read(preferences))
+    }
+
+    @Test fun legacyAndUnknownFeedKeysPreserveTheNativeTimeline() {
+        assertEquals(FeedStyle.ORIGINAL, ModuleSettings.read(preferences).feed)
+        values["home_feed_style"] = "unknown-layout"
+        assertEquals(FeedStyle.ORIGINAL, ModuleSettings.read(preferences).feed)
+        for (style in FeedStyle.entries) {
+            assertTrue(ModuleSettings(feed = style).writeTo(preferences))
+            assertEquals(style, ModuleSettings.read(preferences).feed)
+        }
     }
 
     @Test fun legacySearchIsResolvedOnceBeforeTheLocationChanges() {

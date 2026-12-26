@@ -6,7 +6,8 @@ internal enum class Section(val title: Label) {
     DRAWER(Label.DRAWER),
     SEARCH(Label.SEARCH),
     ME(Label.ME),
-    CHANGES(Label.CHANGES);
+    CHANGES(Label.CHANGES),
+    FEED(Label.FEED);
 
     fun label(language: String) = title.text(language)
 }
@@ -20,10 +21,14 @@ internal data class Setting(
     val update: (Boolean) -> ModuleSettings,
     val drawerItem: DrawerItem? = null,
     val destination: SearchDestination? = null,
+    val feed: FeedStyle? = null,
 ) {
     fun label(language: String) = title.text(language)
     fun matches(query: String): Boolean = query.trim().split(' ').all { word ->
         val aliases = when {
+            feed == FeedStyle.GRID -> "小红书 双排 双栏 图文 rednote xiaohongshu grid"
+            feed == FeedStyle.READER -> "知乎 单列 zhihu reader"
+            feed == FeedStyle.PAGES -> "抖音 tiktok 短视频 一屏一帖 上下滑动 刷帖 翻页 swipe pager"
             destination == SearchDestination.EXPLORE -> "热门 热搜 趋势 trends"
             destination == SearchDestination.HISTORY -> "最近 搜索记录 recent"
             destination == SearchDestination.DIRECT -> "直搜 直接搜 全关"
@@ -36,6 +41,7 @@ internal data class Setting(
             Section.BAR -> "导航 底部 净化 隐藏"
             Section.DRAWER -> "抽屉 菜单 净化 隐藏"
             Section.ME -> "个人主页 菜单 快捷入口"
+            Section.FEED -> "首页 时间线 推荐 关注 布局 timeline layout"
             else -> ""
         }
         "${page.title.zh}${title.zh} ${title.zh}${page.title.zh} ${page.title.searchTerms} ${title.searchTerms} $scope $aliases".contains(word, ignoreCase = true)
@@ -67,6 +73,12 @@ internal fun ModuleSettings.catalog(): List<Setting> {
                 { config.copy(search = if (it) mode else SearchDestination.EXPLORE) }, destination = mode))
         }
         entry(Section.ME, Option.SHOW_ME, Label.SHOW_ME)
+        for (style in FeedStyle.entries) {
+            val selected = config.feed == style
+            add(Setting(Section.FEED, "feed_${style.name}", style.title, selected,
+                selected && style != FeedStyle.ORIGINAL,
+                { config.copy(feed = if (it) style else FeedStyle.ORIGINAL) }, feed = style))
+        }
         for (item in DrawerItem.entries) {
             for (section in listOf(Section.DRAWER, Section.ME)) {
                 val me = section == Section.ME
@@ -90,6 +102,7 @@ internal fun ModuleSettings.resetPage(section: Section): ModuleSettings = when (
     Section.DRAWER -> copy(drawer = drawer.copy(hidden = emptySet()))
     Section.SEARCH -> toggle(Option.TOP_SEARCH, false).copy(search = SearchDestination.EXPLORE)
     Section.ME -> toggle(Option.SHOW_ME, false).copy(drawer = drawer.copy(pinned = emptySet()))
+    Section.FEED -> copy(feed = FeedStyle.ORIGINAL)
     Section.CHANGES -> ModuleSettings(options = options.intersect(setOf(Option.TIMING)))
     Section.HUB -> this
 }

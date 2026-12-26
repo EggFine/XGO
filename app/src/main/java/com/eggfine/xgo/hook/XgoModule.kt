@@ -3,6 +3,7 @@ package com.eggfine.xgo.hook
 import android.app.Application
 import android.os.SystemClock
 import android.util.Log
+import com.eggfine.xgo.FeedStyle
 import com.eggfine.xgo.ModuleSettings
 import com.eggfine.xgo.Option
 import com.eggfine.xgo.XTarget
@@ -29,7 +30,9 @@ class XgoModule : XposedModule() {
             val settings = ModuleSettings.read(prefs)
             val options = settings.options
             val navigation = settings.navigation
-            if (!navigation.enabled && Option.TIMING !in options) return
+            val customizeFeed = settings.feed != FeedStyle.ORIGINAL
+            val customize = navigation.enabled || customizeFeed
+            if (!customize && Option.TIMING !in options) return
             val loader = param.classLoader
 
             val app = Class.forName(XTarget.APPLICATION, false, loader)
@@ -39,7 +42,7 @@ class XgoModule : XposedModule() {
             hook(method).setId("xgo.application.onCreate")
                 .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
                 .intercept { chain ->
-                    if (navigation.enabled) {
+                    if (customize) {
                         runCatching {
                             val context = chain.thisObject as Application
                             val version = context.packageManager.getPackageInfo(
@@ -48,7 +51,18 @@ class XgoModule : XposedModule() {
                             val mode = XTarget.mode(version)
                             if (mode != XTarget.Mode.UNAVAILABLE) {
                                 report(Log.INFO, "event=compatibility build=$version mode=$mode")
-                                XNavigation(this, navigation, loader, mode == XTarget.Mode.AUTOMATIC).install()
+                                val adaptive = mode == XTarget.Mode.AUTOMATIC
+                                if (customizeFeed) {
+                                    runCatching {
+                                        val host = HostCompose(loader, adaptive) {
+                                            report(Log.INFO, "event=compatibility_matched site=${it.name}")
+                                        }
+                                        HomeFeed(host, settings.feed).install(this) { report(Log.INFO, it) }
+                                    }.onFailure {
+                                        report(Log.WARN, "event=feature_skipped feature=feed reason=${it.javaClass.simpleName}")
+                                    }
+                                }
+                                if (navigation.enabled) XNavigation(this, navigation, loader, adaptive).install()
                             } else report(Log.WARN, "event=missing_x_build")
                         }.onFailure {
                             report(Log.WARN, "event=navigation_skipped reason=${it.javaClass.simpleName}")

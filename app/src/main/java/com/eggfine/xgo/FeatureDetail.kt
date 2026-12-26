@@ -91,6 +91,26 @@ internal fun DetailPage(
         ) {
             if (note != R.string.apply_note) Caption(note)
             when (page) {
+                Section.FEED -> {
+                    FeedPreview(settings.feed)
+                    ShadowSection(stringResource(R.string.feed_layout)) {
+                        ShadowOptionGroup(
+                            labels = rows.map { it.label(language) },
+                            selectedIndex = rows.indexOfFirst { it.checked },
+                            onSelected = { onChange(rows[it].update(true)) },
+                            subtitles = rows.map {
+                                stringResource(when (it.feed) {
+                                    FeedStyle.GRID -> R.string.feed_grid
+                                    FeedStyle.READER -> R.string.feed_reader
+                                    FeedStyle.PAGES -> R.string.feed_pages
+                                    else -> R.string.feed_original
+                                })
+                            },
+                            itemModifier = { Modifier.highlight(rows[it].id == target) },
+                        )
+                    }
+                    Caption(R.string.feed_scope)
+                }
                 Section.BAR -> {
                     ShadowSection(stringResource(R.string.bar_preview)) { NavigationPreview(nav) }
                     ShadowSection(stringResource(R.string.bar_title)) {

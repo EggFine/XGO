@@ -1,11 +1,12 @@
 <p align="center"><img src="https://raw.githubusercontent.com/EggFine/XGO/main/docs/images/en/banner-light.webp" alt="XGO for Android" width="100%"></p>
 
-XGO is an LSPosed module for customizing X (Twitter) on Android. Choose which tabs to keep, move search to the top of Home, and put shortcuts to your favorite menus on your profile.
+XGO is an LSPosed module for customizing X (Twitter) on Android. Customize the Home feed, choose which tabs to keep, move search to the top of Home, and put shortcuts to your favorite menus on your profile.
 
 [Source code](https://github.com/EggFine/XGO) &emsp; [User guide](https://github.com/EggFine/XGO#readme) &emsp; [Report an issue](https://github.com/EggFine/XGO/issues)
 
 ## Features
 
+- **Home feed** Preview two columns, reading cards, or one post per screen for For You and Following. The original layout is the default.
 - **Bottom bar** Show or hide individual tabs, including Grok, and place the post button in the center.
 - **Sidebar** Hide individual menu items or choose **Essentials** to keep just the most common ones.
 - **Search** Keep the bottom tab or move search to the Home header. Choose **Explore** for trends, **Search history** for recent searches, or **Direct search** for an empty field.

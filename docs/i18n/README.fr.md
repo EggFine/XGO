@@ -12,7 +12,7 @@
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
 
-XGO est un module LSPosed pour personnaliser X (Twitter) sur Android. Vous pouvez actuellement modifier la barre du bas, le menu latéral, la recherche et les raccourcis de votre profil.
+XGO est un module LSPosed pour personnaliser X (Twitter) sur Android. Personnalisez le fil d’accueil, la barre du bas, le menu latéral, la recherche et les raccourcis de votre profil.
 
 **[Installation](#installation)** &emsp; [Fonctions](#fonctions) &emsp; [Questions fréquentes](#questions-fréquentes) &emsp; [Compilation](#compilation) &emsp; [Signaler un problème](https://github.com/EggFine/XGO/issues/new)
 
@@ -27,6 +27,7 @@ XGO est un module LSPosed pour personnaliser X (Twitter) sur Android. Vous pouve
 
 ## Fonctions
 
+- **Fil d’accueil** Dès Canary 0.3.0, prévisualisez deux colonnes, des cartes de lecture ou un post par écran. Relancez X pour appliquer votre choix aux onglets Pour vous et Abonnements. La mise en page d’origine est conservée par défaut.
 - **Barre du bas** Affichez ou masquez séparément Accueil, Recherche, Grok, Notifications, Messages, Communautés et Spaces. Placez le bouton de publication au centre sans changer l’ordre des autres onglets.
 - **Menu latéral** Choisissez les entrées une par une ou appuyez sur **Essentiels** pour ne garder que les plus courantes. Vous pouvez aussi tout afficher ou tout masquer.
 - **Moi** Ajoutez un dernier onglet qui ouvre votre profil. Placez des raccourcis sous vos informations personnelles, y compris vers les entrées masquées dans le menu latéral.

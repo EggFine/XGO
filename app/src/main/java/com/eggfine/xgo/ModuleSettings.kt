@@ -61,6 +61,7 @@ internal data class ModuleSettings(
     val options: Set<Option> = emptySet(),
     val drawer: DrawerPreferences = DrawerPreferences(),
     val search: SearchDestination = SearchDestination.EXPLORE,
+    val feed: FeedStyle = FeedStyle.ORIGINAL,
 ) {
     val navigation get() = Navigation.from(options, search, drawer)
     fun toggle(key: Option, checked: Boolean) = copy(options = options.with(key, checked))
@@ -79,6 +80,7 @@ internal data class ModuleSettings(
         // Keep the old preference usable on downgrade. The explicit mode takes priority.
         writer.putBoolean(Option.HIDE_TRENDS.key, search != SearchDestination.EXPLORE)
         writer.putString(SEARCH_MODE, search.name)
+        writer.putString(FEED_STYLE, feed.name)
         writer.putString(DRAWER_HIDDEN, drawer.hidden.joinToString(",") { it.name })
         writer.putString(PROFILE_ITEMS, drawer.pinned.joinToString(",") { it.name })
         return writer.commit()
@@ -86,6 +88,7 @@ internal data class ModuleSettings(
 
     companion object {
         private const val SEARCH_MODE = "search_mode"
+        private const val FEED_STYLE = "home_feed_style"
         private const val DRAWER_HIDDEN = "drawer_hidden"
         private const val PROFILE_ITEMS = "profile_items"
 
@@ -105,6 +108,7 @@ internal data class ModuleSettings(
                     DrawerItem.decode(prefs.getString(PROFILE_ITEMS, null)),
                 ),
                 search,
+                FeedStyle.restore(prefs.getString(FEED_STYLE, null)),
             )
         }
     }

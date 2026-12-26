@@ -12,7 +12,7 @@
 <img src="docs/images/api.svg" alt="libxposed API 102">
 <img src="docs/images/x.svg" alt="X 12.54.2-prod.01">
 
-XGO is an LSPosed module for customizing X (Twitter) on Android. You can currently change the bottom bar, sidebar, search, and profile shortcuts.
+XGO is an LSPosed module for customizing X (Twitter) on Android. Customize the Home feed, bottom bar, sidebar, search, and profile shortcuts.
 
 **[Installation](#installation)** &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build from source](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/XGO/issues/new)
 
@@ -27,6 +27,7 @@ XGO is an LSPosed module for customizing X (Twitter) on Android. You can current
 
 ## Features
 
+- **Home feed** Preview two columns, larger reading cards, or one post per screen in Canary 0.3.0. Your choice applies to For You and Following after you restart X. The original layout is the default.
 - **Bottom bar** Show or hide Home, Search, Grok, Notifications, Messages, Communities, and Spaces individually. Put the post button in the center. The other tabs keep their order.
 - **Sidebar** Hide individual menu items or start with **Essentials**. You can also show or hide all items at once.
 - **Me** Add a tab at the end of the bar that opens your profile. Put shortcuts below your profile details, even for items hidden in the sidebar.

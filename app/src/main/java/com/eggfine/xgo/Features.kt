@@ -95,6 +95,17 @@ internal fun Features(
                     val changed = rows.count { it.changed }
                     ShadowSurface {
                         ShadowRow(
+                            title = Section.FEED.label(language),
+                            onClick = { open(Section.FEED) },
+                            leading = { FeedIcon(settings.feed) },
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ShadowChip(settings.feed.title.text(language), emphasized = settings.feed != FeedStyle.ORIGINAL)
+                                GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp)
+                            }
+                        }
+                        ShadowDivider()
+                        ShadowRow(
                             title = Section.CHANGES.label(language),
                             onClick = { open(Section.CHANGES) },
                             leading = { GlyphIcon(Glyph.LAYERS) },
@@ -128,7 +139,7 @@ internal fun SettingLinks(rows: List<Setting>, language: String, onOpen: (Settin
             onClick = { onOpen(row) },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (row.destination == null || row.checked) {
+                if ((row.destination == null && row.feed == null) || row.checked) {
                     val flag = if (row.checked) R.string.flag_on else R.string.flag_off
                     ShadowText(stringResource(flag), style = Shadow.type.label, color = Shadow.colors.muted)
                 }

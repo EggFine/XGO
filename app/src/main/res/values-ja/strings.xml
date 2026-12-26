@@ -101,4 +101,11 @@
     <string name="no_changes">すべて初期設定です</string>
     <string name="more_items">アカウント別の項目を表示</string>
     <string name="less_items">閉じる</string>
+    <string name="feed_layout">ホームのレイアウト</string>
+    <string name="feed_original">X の標準の表示を使います。</string>
+    <string name="feed_grid">隣り合うポストを 2 列に並べます。</string>
+    <string name="feed_reader">文字と余白を大きくして 1 列のカードで表示します。</string>
+    <string name="feed_pages">上下にスワイプし、1 件ずつ表示します。</string>
+    <string name="feed_scope">ホームの「おすすめ」と「フォロー中」のみ対象です。長いポストはスクロールでき、その他の項目は元の表示のままです。</string>
+    <string name="feed_preview">スワイプでプレビュー</string>
 </resources>

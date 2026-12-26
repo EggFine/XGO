@@ -101,4 +101,11 @@
     <string name="no_changes">Alle Einstellungen sind auf Standard.</string>
     <string name="more_items">Weitere Menüs für dein Konto</string>
     <string name="less_items">Weniger anzeigen</string>
+    <string name="feed_layout">Layout der Startseite</string>
+    <string name="feed_original">Die ursprüngliche Ansicht von X beibehalten.</string>
+    <string name="feed_grid">Zwei benachbarte Beiträge nebeneinander anzeigen.</string>
+    <string name="feed_reader">Eine Spalte mit größerer Schrift und mehr Abstand.</string>
+    <string name="feed_pages">Vertikal wischen und beim nächsten Beitrag einrasten.</string>
+    <string name="feed_scope">Nur für „Für dich“ und „Folge ich“ auf der Startseite. Lange Beiträge lassen sich scrollen. Andere Inhalte behalten ihr Layout.</string>
+    <string name="feed_preview">Zum Testen wischen</string>
 </resources>

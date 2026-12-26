@@ -101,4 +101,11 @@
     <string name="no_changes">모든 설정이 기본값입니다</string>
     <string name="more_items">계정별 메뉴 더 보기</string>
     <string name="less_items">간략히 보기</string>
+    <string name="feed_layout">홈 레이아웃</string>
+    <string name="feed_original">X의 기본 타임라인을 사용합니다.</string>
+    <string name="feed_grid">연속된 게시물을 두 열로 나란히 표시합니다.</string>
+    <string name="feed_reader">큰 글자와 넉넉한 여백으로 카드를 한 열에 표시합니다.</string>
+    <string name="feed_pages">위아래로 스와이프하면 게시물마다 멈춥니다.</string>
+    <string name="feed_scope">홈의 추천과 팔로잉에만 적용됩니다. 긴 게시물은 계속 스크롤할 수 있으며 다른 항목은 기본 레이아웃을 유지합니다.</string>
+    <string name="feed_preview">스와이프로 미리보기</string>
 </resources>

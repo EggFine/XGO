@@ -9,8 +9,8 @@ android {
         applicationId = "com.eggfine.xgo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 13
-        versionName = "Canary 0.2.0"
+        versionCode = 14
+        versionName = "Canary 0.3.0"
     }
     compileSdk {
         version = release(37) { minorApiLevel = 2 }

@@ -101,4 +101,11 @@
     <string name="no_changes">جميع الإعدادات على قيمها الافتراضية.</string>
     <string name="more_items">المزيد من قوائم الحساب</string>
     <string name="less_items">عرض أقل</string>
+    <string name="feed_layout">تخطيط الرئيسية</string>
+    <string name="feed_original">الاحتفاظ بطريقة عرض X الأصلية.</string>
+    <string name="feed_grid">تصفّح منشورين متجاورين في عمودين.</string>
+    <string name="feed_reader">عرض بطاقات في عمود واحد بخط أكبر ومسافات أوسع.</string>
+    <string name="feed_pages">اسحب رأسيًا لعرض منشور واحد في كل مرة.</string>
+    <string name="feed_scope">يسري على «لك» و«متابَعون» في الرئيسية فقط. يمكنك تمرير المنشورات الطويلة، وتحتفظ العناصر الأخرى بتخطيطها.</string>
+    <string name="feed_preview">اسحب للمعاينة</string>
 </resources>

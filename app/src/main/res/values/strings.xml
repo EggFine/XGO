@@ -101,4 +101,11 @@
     <string name="no_changes">All settings are at their defaults</string>
     <string name="more_items">More account-specific items</string>
     <string name="less_items">Show fewer items</string>
+    <string name="feed_layout">Home layout</string>
+    <string name="feed_original">Keep the original X timeline.</string>
+    <string name="feed_grid">Browse adjacent posts side by side.</string>
+    <string name="feed_reader">Read in a single column with larger type and more space.</string>
+    <string name="feed_pages">Swipe vertically to snap to one post at a time.</string>
+    <string name="feed_scope">Applies to For You and Following on Home. Long posts can scroll. Other modules keep their original layout.</string>
+    <string name="feed_preview">Swipe to preview</string>
 </resources>

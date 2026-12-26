@@ -12,7 +12,7 @@
 <img src="../images/api.svg" alt="libxposed API 102">
 <img src="../images/x.svg" alt="X 12.54.2-prod.01">
 
-Mit dem LSPosed-Modul XGO kannst du X (Twitter) auf Android personalisieren. Aktuell lassen sich die untere Leiste, die Seitenleiste, die Suche und die Verknüpfungen in deinem Profil anpassen.
+Mit dem LSPosed-Modul XGO kannst du X (Twitter) auf Android personalisieren. Passe den Startseiten-Feed, die untere Leiste, die Seitenleiste, die Suche und die Verknüpfungen in deinem Profil an.
 
 **[Installation](#installation)** &emsp; [Funktionen](#funktionen) &emsp; [Häufige Fragen](#häufige-fragen) &emsp; [Aus dem Quellcode bauen](#aus-dem-quellcode-bauen) &emsp; [Feedback](https://github.com/EggFine/XGO/issues/new)
 
@@ -27,6 +27,7 @@ Mit dem LSPosed-Modul XGO kannst du X (Twitter) auf Android personalisieren. Akt
 
 ## Funktionen
 
+- **Startseiten-Feed** Ab Canary 0.3.0 kannst du zwei Spalten, Lesekarten oder einen Beitrag pro Bildschirm in der Vorschau ausprobieren. Nach dem Neustart von X gilt die Auswahl für „Für dich“ und „Folge ich“. Das Original ist voreingestellt.
 - **Untere Leiste** Blende Startseite, Suche, Grok, Mitteilungen, Nachrichten, Communitys und Spaces einzeln ein oder aus. Der Post-Button lässt sich mittig platzieren. Die übrigen Tabs behalten ihre Reihenfolge.
 - **Seitenleiste** Wähle einzelne Menüpunkte aus oder starte mit der Vorauswahl **Favoriten**. Du kannst auch alle Einträge auf einmal ein- oder ausblenden.
 - **Ich** Öffne dein Profil über einen zusätzlichen Tab am Ende der Leiste. Unter den Profilangaben ist Platz für Verknüpfungen, auch zu ausgeblendeten Menüpunkten.

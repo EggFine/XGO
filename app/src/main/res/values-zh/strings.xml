@@ -101,4 +101,11 @@
     <string name="no_changes">所有功能均为默认设置</string>
     <string name="more_items">更多账号相关菜单</string>
     <string name="less_items">收起更多菜单</string>
+    <string name="feed_layout">首页布局</string>
+    <string name="feed_original">沿用 X 原有的时间线。</string>
+    <string name="feed_grid">相邻帖子并排显示，适合快速浏览图文。</string>
+    <string name="feed_reader">单列卡片，放大正文，增加上下留白。</string>
+    <string name="feed_pages">一屏一帖，上下滑动，松手自动吸附。</string>
+    <string name="feed_scope">仅用于首页的「为你推荐」和「正在关注」。长帖可继续滚动，其他模块保留原布局。</string>
+    <string name="feed_preview">滑动预览</string>
 </resources>
