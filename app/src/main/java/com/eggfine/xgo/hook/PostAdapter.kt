@@ -116,6 +116,8 @@ internal class PostAdapter(private val host: HostCompose) {
     private fun mustStayNative(value: Any) = nativeOnly.any { it.get(value) != null } ||
         !(disclosures.get(value) as? List<*>).isNullOrEmpty()
 
+    fun special(value: Any): Boolean = mustStayNative(value) || mediaList(media.get(value)) == null
+
     private fun preview(value: Any): Photo? {
         if (!photo.isInstance(value) || !available.getBoolean(availability.get(value) ?: return null)) return null
         if (warning.get(value)?.let { restricted.call(it) == true } == true) return null

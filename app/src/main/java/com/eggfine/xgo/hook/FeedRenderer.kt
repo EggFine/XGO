@@ -1,6 +1,7 @@
 package com.eggfine.xgo.hook
 
-import com.eggfine.xgo.FeedStyle
+import com.eggfine.xgo.*
+import com.eggfine.xgo.feed.SaveButton
 import com.eggfine.xgo.feed.FeedNavigation
 import com.eggfine.xgo.feed.NavigationHandle
 import com.eggfine.xgo.feed.PhotoPositions
@@ -15,7 +16,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * home items emitted by HomeFeed, even when Compose restarts a child directly.
  * Details, search, threads, quotes and other lists receive no such marker.
  */
-internal class FeedRenderer(private val host: HostCompose, private val style: FeedStyle) {
+internal class FeedRenderer @JvmOverloads constructor(
+    private val host: HostCompose, private val style: FeedStyle,
+    private val settings: ModuleSettings = ModuleSettings(feed = style),
+    private val stats: SessionReport? = null,
+) {
     private fun type(name: String) = host.type(name)
     private val ui = "androidx.compose.ui."
     private val runtime = "androidx.compose.runtime."
@@ -41,18 +46,11 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val block = lambda.getConstructor(int, bool, obj)
     private val blockBody = lambda.getField("c")
     private val post = type("com.x.urt.ui.r1")
-    private val source = if (style == FeedStyle.PAGES) post.getField("b") else null
-    // Vertical conversation modules use a different item lambda. A module
-    // carousel has neither this item/parent/key contract nor a single post.
-    private val threadSource = source?.let { model ->
-        runCatching {
-            val item = type("com.x.urt.ui.module.l")
-            check(f3.isAssignableFrom(item))
-            check(item.getField("m").type == type("com.x.models.timelines.items.d1"))
-            check(item.getField("l").type == type("com.x.urt.ui.x1"))
-            item.getField("b").also { check(it.type == model.type) }
-        }.getOrNull()
-    }
+    private val source = if (style == FeedStyle.GRID) null else TimelineSource(host)
+    private val saving = if (settings.downloads.enabled) runCatching {
+        HostDownloads(host, settings.downloads, stats)
+    }.getOrNull() else null
+    val canSave get() = saving != null
     private val gridPolicy = if (style == FeedStyle.GRID) GridPolicy(host, post) else null
     private val provided = type(runtime + "l2").getMethod("a", obj)
     private val provide = type(runtime + "i").getMethod("c", type(runtime + "m2"), f2, composer, int)
@@ -60,6 +58,11 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val measurePolicy = type(ui + "layout.e1")
     private val node = type(ui + "layout.n").getMethod("b", modifier, lambda, measurePolicy, composer, int)
     private val column = checkNotNull(type(layout + "d0").getField("a").get(null))
+    // Place the optional native download action in the unused avatar gutter at the bottom.
+    private val nativeOverlay = if (style == FeedStyle.ORIGINAL) {
+        val bottomStart = type(ui + "b").getField("g").get(null)
+        type(layout + "u").getMethod("c", type(ui + "d"), bool).call(null, bottomStart, false)
+    } else null
     private val row = if (style == FeedStyle.GRID) type(layout + "l3").getField("a").get(null) else null
     private val pageHeight = if (style == FeedStyle.PAGES) type(foundation + "lazy.g").getField("b") else null
     private val pageWidth = pageHeight?.declaringClass?.getField("a")
@@ -90,8 +93,8 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
         candidate
     }.getOrNull()
     private val item = host.target(UiSite.FEED_ITEM)
-    private val adapter = PostAdapter(host)
-    private val images = TimelineImages(host)
+    private val adapter = if (style == FeedStyle.ORIGINAL) null else PostAdapter(host)
+    private val images by lazy { TimelineImages(host) }
     private val positions = PhotoPositions()
     private data class Frame(
         val width: Int, val height: Int, val dark: Boolean, val pageDp: Float, val hasNavigation: Boolean,
@@ -118,24 +121,42 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
             .onFailure { log("event=video_skipped reason=${it.javaClass.simpleName}") }.getOrNull() else null
         val cards = if (style == FeedStyle.PAGES) runCatching { HostCard(host) }
             .onFailure(report).getOrNull() else null
+        if (style == FeedStyle.PAGES) stats?.matched(Capability.VIDEO, video != null)
+        if (adapter != null) checkNotNull(images)
         val videoReported = AtomicBoolean()
         module.hook(item).setId("xgo.feed.post")
             .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
             .intercept { chain ->
-                val state = chain.getArg(5)
-                if (!adapter.accepts(state)) return@intercept chain.proceed()
+                val state = chain.getArg(5) ?: return@intercept chain.proceed()
+                if (adapter != null && !adapter.accepts(state)) return@intercept chain.proceed()
                 val c = chain.getArg(6) ?: return@intercept chain.proceed()
                 val frame = runCatching { read.call(c, marker) as? Frame }
                     .onFailure(report).getOrNull() ?: return@intercept chain.proceed()
-                val (model, events) = runCatching {
-                    adapter.bind(checkNotNull(state), video, style == FeedStyle.PAGES, style == FeedStyle.READER)
+                val save = runCatching { saving?.menu(state) }.onFailure(report).getOrNull()
+                val bound = runCatching {
+                    adapter?.bind(state, video, style == FeedStyle.PAGES, style == FeedStyle.READER)
+                }.onFailure(report).getOrNull()
+                if (bound == null) {
+                    if (adapter != null && stats != null) {
+                        val special = runCatching { adapter?.special(state) == true }.getOrDefault(false)
+                        stats.hit(if (special) Metric.SPECIAL else Metric.NATIVE)
+                    }
+                    val result = chain.proceed()
+                    if (save != null && style != FeedStyle.GRID) {
+                        runCatching {
+                            host.render(c, null, { SaveButton(it) }) { view ->
+                                view.setOnClickListener { save.show(view, null) }
+                            }
+                        }.onFailure(report)
+                    }
+                    return@intercept result
                 }
-                    .onFailure(report).getOrNull() ?: return@intercept chain.proceed()
+                val (model, events) = bound
                 if (reported.compareAndSet(false, true)) log("event=post_layout style=$style")
                 fun chrome(parent: Any, mod: Any?) {
                     host.render(parent, mod, { PostView(it) }) { view ->
                         (view as PostView).bind(model, style, frame.dark, frame.height, images, events, report,
-                            frame.hasNavigation, positions)
+                            frame.hasNavigation, positions, settings.controls, save)
                     }
                 }
                 val ratio = model.videoAspect
@@ -171,21 +192,15 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
                     }
                     if (videoReported.compareAndSet(false, true)) log("event=post_video_layout")
                 }
+                stats?.hit(Metric.RENDERED)
                 null
             }
     }
 
     fun isPostContent(content: Any?, expected: Class<*>? = null): Boolean {
+        if (expected != null) return expected.isInstance(source?.model(content))
         if (!lambda.isInstance(content)) return false
         val callback = blockBody.get(content) ?: return false
-        if (expected != null) {
-            val model = when {
-                post.isInstance(callback) -> source
-                threadSource?.declaringClass?.isInstance(callback) == true -> threadSource
-                else -> null
-            }
-            return expected.isInstance(model?.get(callback))
-        }
         if (!post.isInstance(callback)) return false
         return gridPolicy?.canPair(callback) != false
     }
@@ -257,7 +272,9 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
             }
         }
 
-        if (second != null) {
+        if (style == FeedStyle.ORIGINAL) {
+            layout(c, plain, checkNotNull(nativeOverlay), 0x58474f50) { post(first, it) }
+        } else if (second != null) {
             val pair = checkNotNull(padding.call(null, full, 5f, 4f))
             layout(c, pair, checkNotNull(row), 0x58474f23) { parent ->
                 fun cell(slot: Array<out Any?>, fraction: Float, key: Int) {

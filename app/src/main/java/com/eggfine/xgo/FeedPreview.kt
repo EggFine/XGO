@@ -67,7 +67,7 @@ internal fun FeedIcon(style: FeedStyle) {
 }
 
 @Composable
-internal fun FeedPreview(style: FeedStyle, nav: Navigation, offline: Boolean) {
+internal fun FeedPreview(style: FeedStyle, nav: Navigation, offline: Boolean, controls: ReaderControls) {
     val language = LocalConfiguration.current.locales[0].language
     val samples = remember(language) { previewPosts(language) }
     var expand by remember { mutableStateOf(false) }
@@ -115,7 +115,7 @@ internal fun FeedPreview(style: FeedStyle, nav: Navigation, offline: Boolean) {
                                             }
                                         }
                                     }
-                                SampleView(samples[if (mode == FeedStyle.GRID) i + 1 else i], mode, dark, modifier) {}
+                                SampleView(samples[if (mode == FeedStyle.GRID) i + 1 else i], mode, dark, modifier, controls = controls) {}
                             }
                         }
                         Box(Modifier.matchParentSize().clickable(onClickLabel = full) { expand = true })
@@ -128,7 +128,7 @@ internal fun FeedPreview(style: FeedStyle, nav: Navigation, offline: Boolean) {
         val preview = if (offline && !nav.needsNavigation) Navigation.from(setOf(
             Option.CENTER_POST, Option.TOP_SEARCH, Option.HIDE_GROK, Option.SHOW_ME,
         )) else nav
-        FullPreview(style, language, dark, samples, preview) { expand = false }
+        FullPreview(style, language, dark, samples, preview, controls) { expand = false }
     }
 }
 
@@ -193,7 +193,7 @@ private fun PreviewBarContrast(dark: Boolean) {
 
 @Composable
 private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts: List<Post>,
-                        nav: Navigation, close: () -> Unit) {
+                        nav: Navigation, controls: ReaderControls, close: () -> Unit) {
     val pages = mode == FeedStyle.PAGES
     val grid = mode == FeedStyle.GRID
     val navigation = remember { PreviewNavigation() }
@@ -249,7 +249,7 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
                             val post = feed[if (grid) (2*i + col + 1) % feed.size else i]
                             SampleView(reactions[post.id] ?: post, mode, dark, Modifier.weight(1f).then(
                                 if (pages) Modifier.fillMaxHeight() else Modifier
-                            ), if (pages) navigation else null, positions,
+                            ), if (pages) navigation else null, positions, controls,
                                 react = { reactions[it.id] = it }, enlarge = { photo = it }) { detail = it }
                         }
                     }
@@ -298,6 +298,7 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
 @Composable
 private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Modifier,
                        navigation: FeedNavigation? = null, positions: PhotoPositions? = null,
+                       controls: ReaderControls = ReaderControls(),
                        react: (Post) -> Unit = {}, enlarge: (Post) -> Unit = {}, open: (Post) -> Unit) {
     val sample = post
     Box(modifier, propagateMinConstraints = false) {
@@ -320,7 +321,7 @@ private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Mod
                             open(sample.copy(id = ref.id, author = ref.author, text = ref.text))
                         }
                     } else open(sample)
-                }, hasNavigation = navigation != null, positions = positions)
+                }, hasNavigation = navigation != null, positions = positions, options = controls)
             },
         )
         if (navigation != null) {

@@ -28,6 +28,10 @@ XGO est un module LSPosed pour personnaliser X (Twitter) sur Android. Personnali
 ## Fonctions
 
 - **Fil d’accueil** Deux colonnes, cartes de lecture ou un post par écran. En mode immersif, balayez verticalement pour les posts et horizontalement pour les photos. La flèche en haut à gauche contrôle l’en-tête. Sur les vidéos, le bouton en haut à droite masque ou affiche la légende et les actions. La barre noire reste en bas. Si X affiche une traduction, vous pouvez revenir à l’original.
+- **Filtres du fil** Réglez séparément Pour vous et Abonnements, même en affichage d’origine. Filtrez les publicités signalées, reposts, citations, réponses, liens et types de médias. Les préréglages conservent vos mots-clés, comptes, domaines et exceptions. Suspendez ou réinitialisez un seul fil à la fois.
+- **Actions des posts** En plein écran, réorganisez ou masquez les actions. Réglez séparément les compteurs, le champ de réponse et l’avatar. Épinglez vos pages de réglages favorites en haut.
+- **Enregistrer les médias** Sur les posts publics éligibles de l’accueil, touchez l’icône de téléchargement pour choisir une photo, toutes les photos ou un MP4 autorisé. Android les enregistre dans `Download/XGO`. Les médias protégés ou restreints sont exclus.
+- **Compatibilité** Le rapport facultatif affiche les fonctions reconnues, les filtres appliqués et les retours à l’affichage d’origine. Il ne contient que des états et des compteurs, effacés quand le processus de X se termine.
 - **Barre du bas** Affichez ou masquez séparément Accueil, Recherche, Grok, Notifications, Messages, Communautés et Spaces. Placez le bouton de publication au centre sans changer l’ordre des autres onglets.
 - **Menu latéral** Choisissez les entrées une par une ou appuyez sur **Essentiels** pour ne garder que les plus courantes. Vous pouvez aussi tout afficher ou tout masquer.
 - **Moi** Ajoutez un dernier onglet qui ouvre votre profil. Placez des raccourcis sous vos informations personnelles, y compris vers les entrées masquées dans le menu latéral.

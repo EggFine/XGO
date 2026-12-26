@@ -1,5 +1,7 @@
 package com.eggfine.xgo
 
+import com.eggfine.xgo.feed.Action
+
 internal enum class Section(val title: Label) {
     HUB(Label.FEATURES),
     BAR(Label.BAR),
@@ -7,7 +9,11 @@ internal enum class Section(val title: Label) {
     SEARCH(Label.SEARCH),
     ME(Label.ME),
     CHANGES(Label.CHANGES),
-    FEED(Label.FEED);
+    FEED(Label.FEED),
+    FILTERS(Label.FILTERS),
+    ACTIONS(Label.ACTIONS),
+    MEDIA(Label.MEDIA),
+    DIAGNOSTICS(Label.DIAGNOSTICS);
 
     fun label(language: String) = title.text(language)
 }
@@ -22,10 +28,13 @@ internal data class Setting(
     val drawerItem: DrawerItem? = null,
     val destination: SearchDestination? = null,
     val feed: FeedStyle? = null,
+    val lane: Lane? = null,
+    val value: String? = null,
+    val aliases: String = "",
 ) {
     fun label(language: String) = title.text(language)
     fun matches(query: String): Boolean = query.trim().split(' ').all { word ->
-        val aliases = when {
+        val hints = when {
             feed == FeedStyle.GRID -> "小红书 双排 双栏 图文 rednote xiaohongshu grid"
             feed == FeedStyle.READER -> "知乎 单列 zhihu reader"
             feed == FeedStyle.PAGES -> "抖音 tiktok 短视频 一屏一帖 上下滑动 刷帖 翻页 swipe pager"
@@ -42,9 +51,13 @@ internal data class Setting(
             Section.DRAWER -> "抽屉 菜单 净化 隐藏"
             Section.ME -> "个人主页 菜单 快捷入口"
             Section.FEED -> "首页 时间线 推荐 关注 布局 timeline layout"
+            Section.FILTERS -> "过滤 净化 filter"
+            Section.MEDIA -> "下载 download save"
+            Section.ACTIONS -> "自定义 排序 DIY 互动栏"
+            Section.DIAGNOSTICS -> "兼容性 适配 诊断 diagnostics"
             else -> ""
         }
-        "${page.title.zh}${title.zh} ${title.zh}${page.title.zh} ${page.title.searchTerms} ${title.searchTerms} $scope $aliases".contains(word, ignoreCase = true)
+        "${page.title.zh}${title.zh} ${title.zh}${page.title.zh} ${page.title.searchTerms} ${title.searchTerms} $scope $aliases $hints ${lane?.title?.searchTerms.orEmpty()}".contains(word, ignoreCase = true)
     }
 }
 
@@ -73,6 +86,47 @@ internal fun ModuleSettings.catalog(): List<Setting> {
                 { config.copy(search = if (it) mode else SearchDestination.EXPLORE) }, destination = mode))
         }
         entry(Section.ME, Option.SHOW_ME, Label.SHOW_ME)
+        for (lane in Lane.entries) {
+            val rule = filters[lane]
+            fun apply(next: FeedRule) = config.copy(filters = filters.set(lane, next))
+            fun ruleRow(id: String, title: Label, checked: Boolean, value: String? = null, alias: String = "",
+                        change: (Boolean) -> FeedRule) {
+                add(Setting(Section.FILTERS, "${lane.name}_$id", title, checked, checked,
+                    { apply(change(it)) }, lane = lane, value = value, aliases = alias))
+            }
+            ruleRow("pause", Label.PAUSE, rule.paused) { rule.copy(paused = it) }
+            for (item in Hide.entries) {
+                ruleRow(item.name, item.title, item in rule.hidden,
+                    alias = if (item == Hide.PROMOTED) "去广告 过滤广告 ads promoted" else "") { rule.set(item, it) }
+            }
+            ruleRow("format", Label.KEEP_FORMAT, rule.keep != Keep.ALL, rule.keep.title.name,
+                Keep.entries.joinToString(" ") { it.title.searchTerms }) { rule.copy(keep = Keep.ALL) }
+            for (key in Words.entries) {
+                val size = rule.words[key].orEmpty().size
+                ruleRow(key.name, key.title, size > 0, size.toString()) { rule.edit(key, "") }
+            }
+        }
+        fun flag(page: Section, id: String, title: Label, checked: Boolean, default: Boolean = false,
+                 change: (Boolean) -> ModuleSettings) {
+            add(Setting(page, id, title, checked, checked != default, change))
+        }
+        val buttons = mapOf(Action.LIKE to Label.POST_LIKE, Action.REPLY to Label.POST_COMMENTS,
+            Action.REPOST to Label.POST_REPOST, Action.BOOKMARK to Label.POST_SAVE, Action.SHARE to Label.POST_SHARE)
+        for (action in controls.order) {
+            flag(Section.ACTIONS, action.name, buttons.getValue(action), action !in controls.hidden,
+                action !in ReaderControls.initiallyHidden) { config.copy(controls = controls.show(action, it)) }
+        }
+        flag(Section.ACTIONS, "counts", Label.COUNTS, !controls.hideCounts, true) { config.copy(controls = controls.copy(hideCounts = !it)) }
+        flag(Section.ACTIONS, "reply", Label.REPLY_BOX, !controls.hideReply, true) { config.copy(controls = controls.copy(hideReply = !it)) }
+        flag(Section.ACTIONS, "avatar", Label.AVATAR, !controls.hideAvatar, true) { config.copy(controls = controls.copy(hideAvatar = !it)) }
+        flag(Section.ACTIONS, "order", Label.REORDER, controls.order != ReaderControls.defaults) {
+            config.copy(controls = controls.copy(order = ReaderControls.defaults))
+        }
+        flag(Section.MEDIA, "photos", Label.SAVE_PHOTO, downloads.photos) { config.copy(downloads = downloads.copy(photos = it)) }
+        flag(Section.MEDIA, "videos", Label.SAVE_MOVIE, downloads.videos) { config.copy(downloads = downloads.copy(videos = it)) }
+        flag(Section.MEDIA, "batch", Label.SAVE_ALL, downloads.batch) { config.copy(downloads = downloads.copy(batch = it)) }
+        flag(Section.MEDIA, "original", Label.ORIGINAL_IMAGE, downloads.original) { config.copy(downloads = downloads.copy(original = it)) }
+        flag(Section.DIAGNOSTICS, "session", Label.SESSION, diagnostics) { config.copy(diagnostics = it) }
         for (style in FeedStyle.entries) {
             val selected = config.feed == style
             add(Setting(Section.FEED, "feed_${style.name}", style.title, selected,
@@ -97,12 +151,16 @@ internal fun ModuleSettings.catalog(): List<Setting> {
     }
 }
 
-internal fun ModuleSettings.resetPage(section: Section): ModuleSettings = when (section) {
+internal fun ModuleSettings.resetPage(section: Section, lane: Lane? = null): ModuleSettings = when (section) {
     Section.BAR -> copy(options = options - Navigation.hideOptions.values.toSet() - Option.CENTER_POST)
     Section.DRAWER -> copy(drawer = drawer.copy(hidden = emptySet()))
     Section.SEARCH -> toggle(Option.TOP_SEARCH, false).copy(search = SearchDestination.EXPLORE)
     Section.ME -> toggle(Option.SHOW_ME, false).copy(drawer = drawer.copy(pinned = emptySet()))
     Section.FEED -> copy(feed = FeedStyle.ORIGINAL)
+    Section.FILTERS -> copy(filters = if (lane == null) FeedFilters() else filters.set(lane, FeedRule()))
+    Section.MEDIA -> copy(downloads = DownloadOptions())
+    Section.ACTIONS -> copy(controls = ReaderControls())
+    Section.DIAGNOSTICS -> copy(diagnostics = false)
     Section.CHANGES -> ModuleSettings(options = options.intersect(setOf(Option.TIMING)))
     Section.HUB -> this
 }

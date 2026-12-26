@@ -41,6 +41,32 @@ class SettingsStorageTest {
         }
     }
 
+    @Test fun customizationsUpgradeAndResetIndependently() {
+        values["home_feed_style"] = FeedStyle.PAGES.name
+        values[Option.CENTER_POST.key] = true
+        val old = ModuleSettings.read(preferences)
+        assertTrue(Option.CENTER_POST in old.options)
+        assertFalse(old.filters.active || old.downloads.enabled || old.diagnostics)
+        val updated = old.copy(
+            filters = FeedFilters(FeedRule().use(Preset.ORIGINALS).edit(Words.TEXT, "Hello"),
+                FeedRule(keep = Keep.PHOTOS, paused = true).edit(Words.EXEMPT, "@Guest")),
+            downloads = DownloadOptions(true, true, true, true),
+            controls = ReaderControls(hideCounts = true).move(com.eggfine.xgo.feed.Action.SHARE, -1),
+            diagnostics = true,
+        )
+        assertTrue(updated.writeTo(preferences))
+        assertEquals(1, writes)
+        assertEquals(updated, ModuleSettings.read(preferences))
+        assertEquals(updated.copy(filters = FeedFilters()), updated.resetPage(Section.FILTERS))
+        val one = updated.resetPage(Section.FILTERS, Lane.FOLLOWING)
+        assertEquals(updated.filters.forYou, one.filters.forYou)
+        assertEquals(FeedRule(), one.filters.following)
+        assertEquals(updated.copy(downloads = DownloadOptions()), updated.resetPage(Section.MEDIA))
+        assertEquals(updated.copy(controls = ReaderControls()), updated.resetPage(Section.ACTIONS))
+        assertEquals(updated.copy(diagnostics = false), updated.resetPage(Section.DIAGNOSTICS))
+        assertEquals(ModuleSettings(), updated.resetPage(Section.CHANGES))
+    }
+
     @Test fun batchUpdatePersistsBothMenusInOneCommit() {
         val before = ModuleSettings(
             options = setOf(Option.SHOW_ME, Option.CENTER_POST, Option.TIMING),

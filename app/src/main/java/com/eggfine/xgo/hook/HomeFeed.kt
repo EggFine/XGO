@@ -1,9 +1,7 @@
 package com.eggfine.xgo.hook
 
-import com.eggfine.xgo.FeedSlot
-import com.eggfine.xgo.FeedStyle
+import com.eggfine.xgo.*
 import com.eggfine.xgo.feed.FeedNavigation
-import com.eggfine.xgo.plan
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
@@ -17,7 +15,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * X builds its home timeline in a scoped LazyList DSL. Intercept only this list,
  * not LazyColumn, the post renderer or any global scroll/gesture implementation.
  */
-internal class HomeFeed(private val host: HostCompose, private val style: FeedStyle) {
+internal class HomeFeed @JvmOverloads constructor(
+    private val host: HostCompose, private val style: FeedStyle,
+    private val settings: ModuleSettings = ModuleSettings(feed = style),
+    private val stats: SessionReport? = null,
+) {
     private val list = host.target(UiSite.FEED)
     private val builder = host.type("com.x.urt.ui.o1")
     private val kind = builder.getDeclaredField("g").apply { isAccessible = true }
@@ -26,8 +28,17 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
     private val key = host.type("com.x.urt.ui.x1")
     private val itemClass = host.type("com.x.models.timelines.items.m1")
     private val standard = host.type("com.x.urt.ui.k0")
-    private val renderer = FeedRenderer(host, style)
-    private val pager = if (style == FeedStyle.PAGES) FeedSnap(host) else null
+    private val filter = if (settings.filters.active) runCatching {
+        TimelineFilter(host, settings.filters, stats)
+    }.getOrNull() else null
+    private val blank by lazy {
+        val unit = host.type("kotlin.Unit").getField("a").get(null)
+        hostProxy(host.type(FUNCTION3)) { _, _ -> unit }
+    }
+    private var renderer = if (style != FeedStyle.ORIGINAL || settings.downloads.enabled) runCatching {
+        FeedRenderer(host, style, settings, stats)
+    }.getOrNull() else null
+    private val pager = if (style == FeedStyle.PAGES && renderer != null) runCatching { FeedSnap(host) }.getOrNull() else null
     private val reported = AtomicBoolean()
     private val fallback = AtomicBoolean()
     private class Cached(block: Any, owner: FeedNavigation?) {
@@ -37,7 +48,7 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
     private val wrappers = WeakHashMap<Any, Cached>()
 
     init {
-        check(style != FeedStyle.ORIGINAL)
+        check(style != FeedStyle.ORIGINAL || settings.filters.active || settings.downloads.enabled)
         check(kind.type == host.type("com.x.models.timelines.u") && kind.type.isEnum)
         check(kind.type.getDeclaredField("FOR_YOU").isEnumConstant)
         check(kind.type.getDeclaredField("FOLLOWING").isEnumConstant)
@@ -50,36 +61,44 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
         check(key.interfaces.contains(host.type("com.x.urt.ui.y1")))
     }
 
-    fun install(module: XposedModule, log: (String) -> Unit) {
+    fun install(module: XposedModule, log: (String) -> Unit): Boolean {
         fun report(t: Throwable) {
+            stats?.hit(Metric.ERRORS)
             if (fallback.compareAndSet(false, true)) log("event=feed_fallback reason=${t.javaClass.simpleName}")
         }
-        renderer.install(module, log, ::report)
-        val chrome = if (pager != null) runCatching {
+        if (style == FeedStyle.PAGES && pager == null) renderer = null
+        runCatching { renderer?.install(module, log, ::report) }.onFailure { renderer = null; report(it) }
+        if (renderer == null && filter == null) return false
+        val chrome = if (pager != null && renderer != null) runCatching {
             HomeChrome(host, ::report).also { it.install(module) }
         }.onFailure { log("event=feed_controls_skipped reason=${it.javaClass.simpleName}") }.getOrNull() else null
         module.hook(list).setId("xgo.feed.home")
             .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
             .intercept { chain ->
                 val block = chain.getArg(3)
-                if (block?.javaClass != builder || !style.appliesTo((kind.get(block) as? Enum<*>)?.name)) {
-                    return@intercept chain.proceed()
-                }
+                if (block?.javaClass != builder) return@intercept chain.proceed()
+                val lane = Lane.from((kind.get(block) as? Enum<*>)?.name) ?: return@intercept chain.proceed()
+                if (renderer == null && !settings.filters[lane].active) return@intercept chain.proceed()
                 val args = runCatching {
                     chain.args.toTypedArray().also { a ->
-                        a[3] = wrapped(checkNotNull(block), chrome?.forList(a[0]), log, ::report)
-                        pager?.configure(a)
+                        a[3] = wrapped(checkNotNull(block), lane, chrome?.forList(a[0]), log, ::report)
+                        if (renderer != null) pager?.configure(a)
                     }
                 }.onFailure(::report).getOrNull()
                 if (args == null) chain.proceed() else chain.proceed(args)
             }
-        log("event=feature_ready feature=feed style=$style")
+        if (settings.filters.ads) stats?.matched(Capability.ADS, filter?.adsReady == true)
+        if (settings.filters.content) stats?.matched(Capability.FILTER, filter?.contentReady == true)
+        if (style != FeedStyle.ORIGINAL) stats?.matched(Capability.FEED, renderer != null)
+        if (settings.downloads.enabled) stats?.matched(Capability.MEDIA, renderer?.canSave == true)
+        log("event=feature_ready feature=feed style=$style filter=${filter != null}")
+        return renderer != null
     }
 
     // A fresh lambda on every recomposition invalidates the host's lazy item provider.
     // Neither the callbacks nor the backing list should be retained after the host drops them.
     @Synchronized
-    private fun wrapped(block: Any, navigation: FeedNavigation?, log: (String) -> Unit, report: (Throwable) -> Unit): Any {
+    private fun wrapped(block: Any, lane: Lane, navigation: FeedNavigation?, log: (String) -> Unit, report: (Throwable) -> Unit): Any {
         wrappers[block]?.takeIf { it.navigation.get() === navigation }?.wrapper?.get()?.let { return it }
         val wrapper = hostProxy(list.parameterTypes[3]) { _, params ->
             val target = checkNotNull(params[0])
@@ -96,7 +115,7 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
                 report(e)
                 return@hostProxy host.click.call(block, target)
             }
-            val output = runCatching { decorate(events, navigation, report) }.onFailure(report).getOrDefault(events)
+            val output = runCatching { decorate(events, lane, navigation, report) }.onFailure(report).getOrDefault(events)
             if (output !== events && reported.compareAndSet(false, true)) log("event=feed_rendered style=$style")
             output.forEach { it.method.call(target, *it.args) }
             result
@@ -109,28 +128,37 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
         fun replacing(content: Any) = Emission(method, arrayOf(args[0], args[1], content))
     }
 
-    private fun decorate(events: List<Emission>, navigation: FeedNavigation?, report: (Throwable) -> Unit): List<Emission> {
-        val posts = BooleanArray(events.size) { i ->
-            val call = events[i]
-            if (call.method != item || !key.isInstance(call.args[0])) return@BooleanArray false
-            // X also gives real posts specialized recycling types. Check the
-            // original model before applying a page instead of guessing by key.
-            runCatching {
-                if (style == FeedStyle.PAGES) renderer.isPostContent(call.args[2], itemClass)
-                else (call.args[1] === itemClass || standard.isInstance(call.args[1])) &&
-                    renderer.isPostContent(call.args[2])
+    private fun decorate(events: List<Emission>, lane: Lane, navigation: FeedNavigation?, report: (Throwable) -> Unit): List<Emission> {
+        val render = renderer
+        val classifier = filter
+        val output = events.toMutableList()
+        val visible = ArrayList<Int>(events.size)
+        val posts = BooleanArray(events.size)
+        for ((i, call) in events.withIndex()) {
+            val eligible = call.method == item && key.isInstance(call.args[0])
+            if (eligible && classifier != null && runCatching { classifier.hidden(call.args[2], lane) }
+                    .onFailure(report).getOrDefault(false)) {
+                output[i] = call.replacing(blank)
+                continue
+            }
+            if (eligible && render != null) posts[visible.size] = runCatching {
+                if (style != FeedStyle.GRID) render.isPostContent(call.args[2], itemClass)
+                else (call.args[1] === itemClass || standard.isInstance(call.args[1])) && render.isPostContent(call.args[2])
             }.onFailure(report).getOrDefault(false)
+            visible.add(i)
         }
-        if (!posts.any { it }) return events
-        val slots = style.plan(posts)
-        return events.mapIndexed { index, call ->
-            when (slots[index]) {
+        if (render == null) return output
+        val slots = (if (style == FeedStyle.ORIGINAL) FeedStyle.READER else style).plan(posts.copyOf(visible.size))
+        for ((i, index) in visible.withIndex()) {
+            val call = events[index]
+            output[index] = when (slots[i]) {
                 FeedSlot.NATIVE -> call
-                FeedSlot.COMPANION -> call.replacing(renderer.empty)
-                FeedSlot.CARD -> call.replacing(renderer.row(call.args, null, report, navigation))
-                FeedSlot.PAIR -> call.replacing(renderer.row(call.args, events[index + 1].args, report))
+                FeedSlot.COMPANION -> call.replacing(render.empty)
+                FeedSlot.CARD -> call.replacing(render.row(call.args, null, report, navigation))
+                FeedSlot.PAIR -> call.replacing(render.row(call.args, events[visible[i+1]].args, report))
             }
         }
+        return output
     }
 }
 

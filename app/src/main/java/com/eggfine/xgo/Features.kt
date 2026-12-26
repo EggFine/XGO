@@ -10,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,6 +30,13 @@ internal fun Features(
     var preview by remember(live == null) { mutableStateOf(ModuleSettings()) }
     val settings = live ?: preview
     val rows = remember(settings) { settings.catalog() }
+    val context = LocalContext.current
+    val display = remember(context) { context.getSharedPreferences("feature_hub", 0) }
+    var pinned by remember(display) {
+        mutableStateOf(display.getString("pins", "").orEmpty().split(',').mapNotNull { name ->
+            Section.entries.find { it != Section.HUB && it.name == name }
+        }.distinct())
+    }
     var page by rememberSaveable { mutableStateOf(Section.HUB) }
     val search = rememberTextFieldState()
     val query = search.text.toString()
@@ -75,54 +84,19 @@ internal fun Features(
                         SettingLinks(found, language) { open(it.page, it.id) }
                     }
                 } else {
-                    val sections = listOf(Section.BAR, Section.DRAWER, Section.SEARCH, Section.ME)
-                    ShadowTileGrid(sections.size) { index, cell ->
-                        val section = sections[index]
-                        val count = rows.count { it.page == section && it.changed }
-                        val subtitle = when (section) {
-                            Section.BAR -> if (count > 0) stringResource(R.string.changed_count, count) else stringResource(R.string.bar_summary)
-                            Section.DRAWER -> if (count > 0) stringResource(R.string.hidden_summary, count) else stringResource(R.string.sidebar_summary)
-                            Section.SEARCH -> rows.first { it.destination == settings.search }.label(language)
-                            Section.ME -> if (settings.navigation.showMe) {
-                                stringResource(R.string.pinned_summary, settings.drawer.pinned.size)
-                            } else stringResource(R.string.me_disabled)
-                            else -> ""
-                        }
-                        ShadowCategoryTile(
-                            section.label(language), subtitle, { open(section) }, cell, changed = count > 0,
-                        ) { FeaturePicture(section, settings) }
-                    }
-                    val changed = rows.count { it.changed }
-                    ShadowSurface {
-                        ShadowRow(
-                            title = Section.FEED.label(language),
-                            onClick = { open(Section.FEED) },
-                            leading = { FeedIcon(settings.feed) },
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ShadowChip(settings.feed.title.text(language), emphasized = settings.feed != FeedStyle.ORIGINAL)
-                                GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp)
-                            }
-                        }
-                        ShadowDivider()
-                        ShadowRow(
-                            title = Section.CHANGES.label(language),
-                            onClick = { open(Section.CHANGES) },
-                            leading = { GlyphIcon(Glyph.LAYERS) },
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ShadowChip(stringResource(R.string.count_items, changed), emphasized = changed > 0)
-                                GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp)
-                            }
-                        }
-                    }
+                    FeatureGroups(settings, rows, language, pinned) { open(it) }
                 }
                 Caption(note)
             }
         } else {
             DetailPage(
-                current, rows.filter { if (current == Section.CHANGES) it.changed else it.page == current },
+                current, snapshot, rows.filter { if (current == Section.CHANGES) it.changed else it.page == current },
                 settings, language, target, note, clearance,
+                pinned = current in pinned,
+                onPin = {
+                    pinned = if (current in pinned) pinned - current else pinned + current
+                    display.edit { putString("pins", pinned.joinToString(",") { it.name }) }
+                },
                 onBack = ::back, onLink = { open(it.page, it.id) }, onChange = ::apply,
             )
         }
@@ -135,11 +109,14 @@ internal fun SettingLinks(rows: List<Setting>, language: String, onOpen: (Settin
         if (index > 0) ShadowDivider()
         ShadowRow(
             row.label(language),
-            subtitle = row.page.label(language),
+            subtitle = listOfNotNull(row.page.label(language), row.lane?.title?.text(language)).joinToString("  /  "),
             onClick = { onOpen(row) },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if ((row.destination == null && row.feed == null) || row.checked) {
+                if (row.value != null) {
+                    val label = if (row.id.endsWith("_format")) Label.valueOf(row.value).text(language) else row.value
+                    ShadowText(label, style = Shadow.type.label, color = Shadow.colors.muted)
+                } else if ((row.destination == null && row.feed == null) || row.checked) {
                     val flag = if (row.checked) R.string.flag_on else R.string.flag_off
                     ShadowText(stringResource(flag), style = Shadow.type.label, color = Shadow.colors.muted)
                 }

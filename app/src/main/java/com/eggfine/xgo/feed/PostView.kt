@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.core.graphics.drawable.toDrawable
 import com.eggfine.xgo.FeedStyle
 import com.eggfine.xgo.Label
+import com.eggfine.xgo.ReaderControls
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.*
@@ -56,6 +57,9 @@ internal class PostView(context: Context) : ViewGroup(context) {
     private val buttons = listOf(Action.LIKE, Action.REPLY, Action.BOOKMARK, Action.SHARE, Action.REPOST)
         .associateWith { child(PostControl(context, it)) }
     private val clean = child(VideoOverlayButton(context))
+    private val download = child(SaveButton(context))
+    private var controls = ReaderControls()
+    private var save: SaveMenu? = null
     private var post: Post? = null
     private var style = FeedStyle.ORIGINAL
     private var dark = false
@@ -77,6 +81,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
         read.setOnClickListener { fire(Action.OPEN) }
         reply.setOnClickListener { fire(Action.REPLY) }
         link.setOnClickListener { fire(Action.LINK) }
+        download.setOnClickListener { save?.show(it, gallery.currentIndex) }
         clean.setOnClickListener {
             clean.isSelected = !clean.isSelected
             clean.describe()
@@ -116,18 +121,21 @@ internal class PostView(context: Context) : ViewGroup(context) {
 
     fun bind(model: Post, mode: FeedStyle, night: Boolean, height: Int, images: PostImages,
              events: PostEvents, report: (Throwable) -> Unit = {}, hasNavigation: Boolean = false,
-             positions: PhotoPositions? = null) {
+             positions: PhotoPositions? = null, options: ReaderControls = ReaderControls(), menu: SaveMenu? = null) {
         listener = events
         onFailure = report
+        val changed = controls != options || (save == null) != (menu == null)
+        controls = options
+        save = menu
         val previous = post
-        if (previous != null && style == mode && dark == night && pageHeight == height &&
+        if (!changed && previous != null && style == mode && dark == night && pageHeight == height &&
             navigationHandle == hasNavigation) {
             if (previous == model) return
             if (previous.id == model.id && previous.counters.keys == model.counters.keys &&
                 previous.copy(counters = model.counters) == model) {
                 // A count change must not restart image loading, body layout or the current drag.
                 post = model
-                shown.forEach { it.bind(model.counters[it.action], rail, muted, language) }
+                shown.forEach { it.bind(model.counters[it.action], rail, muted, language, !rail || !controls.hideCounts) }
                 if (previous.counters[Action.REPLY]?.enabled != model.counters[Action.REPLY]?.enabled) requestLayout()
                 return
             }
@@ -215,12 +223,12 @@ internal class PostView(context: Context) : ViewGroup(context) {
         initial.text = model.author.takeIf { it.isNotEmpty() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }
         val order = when {
             grid -> listOf(Action.LIKE)
-            rail -> listOf(Action.LIKE, Action.REPLY, Action.BOOKMARK, Action.SHARE)
+            rail -> controls.order.filterNot { it in controls.hidden }
             else -> listOf(Action.LIKE, Action.REPLY, Action.REPOST, Action.BOOKMARK, Action.SHARE)
         }
         shown = order.mapNotNull { action ->
             if (action !in model.counters && action != Action.REPLY) return@mapNotNull null
-            buttons.getValue(action).also { it.bind(model.counters[action], rail, muted, language) }
+            buttons.getValue(action).also { it.bind(model.counters[action], rail, muted, language, !rail || !controls.hideCounts) }
         }
         requestLayout()
     }
@@ -304,6 +312,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
     }
 
     private fun face(model: Post, x: Int, y: Int, side: Int) {
+        if (rail && controls.hideAvatar) return
         initial.font(side / d * .52f)
         put(if (model.avatar.isNullOrBlank()) initial else avatar, x, y, side, side)
     }
@@ -330,6 +339,16 @@ internal class PostView(context: Context) : ViewGroup(context) {
             }
             grid -> tile(model, contentWidth)
             else -> article(model, contentWidth)
+        }
+        if (save != null && model != null && !(model.videoAspect != null && clean.isSelected)) {
+            val side = dp(46)
+            val x = when {
+                !rail -> 0
+                model.videoAspect != null -> contentWidth - dp(94)
+                else -> contentWidth - dp(50)
+            }
+            val y = if (rail) dp(4) else cells[gallery]?.top ?: 0
+            put(download, x, y, side, side)
         }
         setMeasuredDimension(contentWidth, resolveSize(height, heightMeasureSpec))
     }
@@ -512,7 +531,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
         val demand = (heading?.height ?: 0) + (prose?.height ?: 0) +
             (if (prose != null && heading != null) gap else 0) +
             (if (model.hasMore) button + dp(8) else 0)
-        val composer = !short && model.counters[Action.REPLY]?.enabled == true &&
+        val composer = !short && !controls.hideReply && model.counters[Action.REPLY]?.enabled == true &&
             canFitReply(room, d, hasImage, quotes.size, demand)
         val bottom = if (composer) base - dp(54) else base
         if (composer) {

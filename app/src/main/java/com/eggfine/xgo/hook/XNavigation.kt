@@ -2,6 +2,8 @@ package com.eggfine.xgo.hook
 
 import android.util.Log
 import com.eggfine.xgo.DrawerItem
+import com.eggfine.xgo.Capability
+import com.eggfine.xgo.SessionReport
 import com.eggfine.xgo.Navigation
 import com.eggfine.xgo.SearchDestination
 import com.eggfine.xgo.navigation.NavigationBarView
@@ -21,6 +23,7 @@ internal class XNavigation(
     loader: ClassLoader,
     adaptive: Boolean,
     private val immersive: Boolean = false,
+    private val stats: SessionReport? = null,
 ) {
     private var options = requested
     private val host = HostCompose(loader, adaptive) { event("compatibility_matched site=${it.name}") }
@@ -71,7 +74,9 @@ internal class XNavigation(
     fun install() {
         val hidden = options.drawer.hidden
         if (hidden.isNotEmpty()) {
-            if (feature("drawer") { drawer(it).filter(hidden) }) event("drawer_installed")
+            val drawerReady = feature("drawer") { drawer(it).filter(hidden) }
+            stats?.matched(Capability.DRAWER, drawerReady)
+            if (drawerReady) event("drawer_installed")
             if (DrawerItem.THEME in hidden) feature("drawer_theme") { drawer(it).hideTheme() }
             if (DrawerItem.PREMIUM in hidden) feature("drawer_premium") { drawer(it).hidePremiumCard() }
         }
@@ -82,6 +87,7 @@ internal class XNavigation(
     private fun drawer(register: RegisterHook) = DrawerHooks(host, landing, register, ::report)
 
     private fun installNavigation() {
+        stats?.matched(Capability.NAVIGATION, false)
         val root = feature("landing") { register ->
             check(tab.isEnum && tab.getDeclaredField("HOME").isEnumConstant)
             check(items.declaringClass == state && count.declaringClass == badgeClass && unread.declaringClass == badgeClass)
@@ -134,6 +140,7 @@ internal class XNavigation(
         val title = bridge && search && options.topSearch && feature("top_search", ::installTitle)
         val post = bridge && options.centerPost && feature("center_post", ::installPost)
         options = options.supported(post, me, title, search)
+        stats?.matched(Capability.NAVIGATION, bridge)
         event("navigation_installed")
     }
 

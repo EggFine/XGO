@@ -8,6 +8,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -15,7 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -27,17 +30,24 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun DetailPage(
     page: Section,
+    snapshot: ModuleSnapshot?,
     rows: List<Setting>,
     settings: ModuleSettings,
     language: String,
     target: String?,
     note: Int,
     clearance: Dp,
+    pinned: Boolean,
+    onPin: () -> Unit,
     onBack: () -> Unit,
     onLink: (Setting) -> Unit,
     onChange: (ModuleSettings) -> Unit,
 ) {
     var confirm by remember(page) { mutableStateOf(false) }
+    var lane by rememberSaveable(page, target) {
+        mutableStateOf(rows.find { it.id == target }?.lane ?: Lane.FOR_YOU)
+    }
+    val filters = page == Section.FILTERS
     val menu = settings.drawer
     val me = page == Section.ME
     val targetExtra = rows.any { it.id == target && it.drawerItem in DrawerItem.extra }
@@ -67,22 +77,36 @@ internal fun DetailPage(
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = ShadowDimensions.pageInset).padding(bottom = clearance)) {
-        ShadowPageHeader(
-            page.label(language),
-            modifier = Modifier.padding(vertical = 5.dp),
-            navigation = { GlyphButton(Glyph.BACK, R.string.back_to_features, onBack) },
-        ) {
-            if (rows.any { it.changed }) {
-                ShadowChip(stringResource(R.string.restore), emphasized = true) { confirm = true }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val measure = rememberTextMeasurer()
+            val reset = stringResource(R.string.restore)
+            val title = page.label(language)
+            val compact = measure.measure(title, Shadow.type.title).size.width +
+                measure.measure(reset, Shadow.type.label).size.width > constraints.maxWidth -
+                with(LocalDensity.current) { 132.dp.roundToPx() }
+            ShadowPageHeader(
+                title,
+                modifier = Modifier.padding(vertical = 5.dp),
+                navigation = { GlyphButton(Glyph.BACK, R.string.back_to_features, onBack) },
+            ) {
+                PinControl(pinned, language, onPin)
+                if (rows.any { it.changed && (!filters || it.lane == lane) }) {
+                    if (compact) GlyphButton(Glyph.RESET, R.string.restore) { confirm = true }
+                    else ShadowChip(reset, emphasized = true) { confirm = true }
+                }
             }
         }
         if (confirm) {
             ShadowConfirmation(
-                title = stringResource(if (page == Section.CHANGES) R.string.restore_everything else R.string.restore_this),
+                title = if (filters) lane.title.text(language) + "\n" + Label.RESET_LANE.text(language)
+                    else stringResource(if (page == Section.CHANGES) R.string.restore_everything else R.string.restore_this),
                 confirmLabel = stringResource(R.string.confirm_action),
                 cancelLabel = stringResource(R.string.cancel_action),
                 onDismiss = { confirm = false },
-                onConfirm = { confirm = false; onChange(settings.resetPage(page)) },
+                onConfirm = {
+                    confirm = false
+                    onChange(settings.resetPage(page, lane))
+                },
             )
         }
         Column(
@@ -92,7 +116,7 @@ internal fun DetailPage(
             if (note != R.string.apply_note) Caption(note)
             when (page) {
                 Section.FEED -> {
-                    FeedPreview(settings.feed, nav, note == R.string.bar_preview_note)
+                    FeedPreview(settings.feed, nav, note == R.string.bar_preview_note, settings.controls)
                     ShadowSection(stringResource(R.string.feed_layout)) {
                         ShadowOptionGroup(
                             labels = rows.map { it.label(language) },
@@ -111,6 +135,10 @@ internal fun DetailPage(
                     }
                     Caption(R.string.feed_scope)
                 }
+                Section.FILTERS -> FilterPanel(settings, lane, { lane = it }, language, target, onChange)
+                Section.ACTIONS -> ActionPanel(settings, rows, language, target, onChange)
+                Section.MEDIA -> MediaPanel(settings, rows, language, target, onChange)
+                Section.DIAGNOSTICS -> DiagnosticsPanel(snapshot, settings, language, onChange)
                 Section.BAR -> {
                     ShadowSection(stringResource(R.string.bar_preview)) { NavigationPreview(nav) }
                     ShadowSection(stringResource(R.string.bar_title)) {
@@ -220,7 +248,7 @@ internal fun DetailPage(
 }
 
 @Composable
-private fun Modifier.highlight(active: Boolean): Modifier {
+internal fun Modifier.highlight(active: Boolean): Modifier {
     if (!active) return this
     val requester = remember { BringIntoViewRequester() }
     var lit by remember { mutableStateOf(true) }

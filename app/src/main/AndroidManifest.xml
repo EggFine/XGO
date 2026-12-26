@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="com.eggfine.xgo.permission.CHECK_SESSION" android:protectionLevel="signature" />
+    <uses-permission android:name="com.eggfine.xgo.permission.CHECK_SESSION" />
     <queries>
         <package android:name="com.twitter.android" />
         <package android:name="com.tencent.mm" />

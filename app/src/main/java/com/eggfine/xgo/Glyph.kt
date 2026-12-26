@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.ShadowIconButton
 
-internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, HEART }
+internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, HEART, UP, DOWN, DOWNLOAD, RESET }
 
 @Composable
 internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
@@ -37,6 +37,26 @@ internal fun GlyphIcon(icon: Glyph, muted: Boolean = false, size: Dp = if (muted
             drawLine(color, Offset(x1, y1), Offset(x2, y2), line.width, StrokeCap.Round)
         scale(this.size.width / 24f, pivot = Offset.Zero) {
             when (icon) {
+                Glyph.RESET -> {
+                    drawArc(color, -145f, 302f, false, Offset(4f, 4f), Size(16f, 16f), style = line)
+                    edge(4f, 3f, 4f, 8.5f)
+                    edge(4f, 8.5f, 9.5f, 8.5f)
+                    edge(12f, 8f, 12f, 12f)
+                    edge(12f, 12f, 15f, 14f)
+                }
+                Glyph.UP, Glyph.DOWN -> {
+                    val delta = if (icon == Glyph.UP) 3.5f else -3.5f
+                    edge(5f, 12f + delta, 12f, 12f - delta)
+                    edge(12f, 12f - delta, 19f, 12f + delta)
+                }
+                Glyph.DOWNLOAD -> {
+                    edge(12f, 3f, 12f, 15f)
+                    edge(7.5f, 10.5f, 12f, 15f)
+                    edge(12f, 15f, 16.5f, 10.5f)
+                    edge(4f, 16f, 4f, 20f)
+                    edge(4f, 20f, 20f, 20f)
+                    edge(20f, 20f, 20f, 16f)
+                }
                 Glyph.HEART -> drawPath(Path().apply {
                     moveTo(12f, 20.7f)
                     cubicTo(10f, 19.2f, 2f, 13.5f, 2f, 8.6f)

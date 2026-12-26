@@ -62,6 +62,10 @@ internal data class ModuleSettings(
     val drawer: DrawerPreferences = DrawerPreferences(),
     val search: SearchDestination = SearchDestination.EXPLORE,
     val feed: FeedStyle = FeedStyle.ORIGINAL,
+    val filters: FeedFilters = FeedFilters(),
+    val controls: ReaderControls = ReaderControls(),
+    val downloads: DownloadOptions = DownloadOptions(),
+    val diagnostics: Boolean = false,
 ) {
     val navigation get() = Navigation.from(options, search, drawer)
     fun toggle(key: Option, checked: Boolean) = copy(options = options.with(key, checked))
@@ -81,6 +85,10 @@ internal data class ModuleSettings(
         writer.putBoolean(Option.HIDE_TRENDS.key, search != SearchDestination.EXPLORE)
         writer.putString(SEARCH_MODE, search.name)
         writer.putString(FEED_STYLE, feed.name)
+        filters.write(writer)
+        writer.putString(CONTROLS, controls.encode())
+        writer.putString(DOWNLOADS, downloads.encode())
+        writer.putBoolean(REPORT, diagnostics)
         writer.putString(DRAWER_HIDDEN, drawer.hidden.joinToString(",") { it.name })
         writer.putString(PROFILE_ITEMS, drawer.pinned.joinToString(",") { it.name })
         return writer.commit()
@@ -89,6 +97,9 @@ internal data class ModuleSettings(
     companion object {
         private const val SEARCH_MODE = "search_mode"
         private const val FEED_STYLE = "home_feed_style"
+        private const val CONTROLS = "reading_controls"
+        private const val DOWNLOADS = "media_downloads"
+        private const val REPORT = "compatibility_counters"
         private const val DRAWER_HIDDEN = "drawer_hidden"
         private const val PROFILE_ITEMS = "profile_items"
 
@@ -109,6 +120,10 @@ internal data class ModuleSettings(
                 ),
                 search,
                 FeedStyle.restore(prefs.getString(FEED_STYLE, null)),
+                FeedFilters.read(prefs),
+                ReaderControls.decode(prefs.getString(CONTROLS, null)),
+                DownloadOptions.decode(prefs.getString(DOWNLOADS, null)),
+                prefs.getBoolean(REPORT, false),
             )
         }
     }

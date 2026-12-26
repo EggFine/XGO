@@ -73,7 +73,7 @@ internal class PostControl @JvmOverloads constructor(context: Context, val actio
     private var color = Color.WHITE
     private val density = resources.displayMetrics.density
 
-    fun bind(counter: Counter?, page: Boolean, muted: Int, language: String) {
+    fun bind(counter: Counter?, page: Boolean, muted: Int, language: String, counts: Boolean = true) {
         vertical = page
         val title = when (action) {
             Action.LIKE -> Label.POST_LIKE
@@ -82,13 +82,13 @@ internal class PostControl @JvmOverloads constructor(context: Context, val actio
             Action.REPOST -> Label.POST_REPOST
             else -> Label.POST_SAVE
         }.text(language)
-        value = compactNumber(counter?.value, language)
-        if (vertical && value.isEmpty()) value = title
+        value = if (counts) compactNumber(counter?.value, language) else ""
+        if (counts && vertical && value.isEmpty()) value = title
         isEnabled = counter?.enabled == true || action == Action.REPLY
         isSelected = counter?.active == true
         alpha = if (isEnabled) 1f else .48f
         color = if (vertical) 0xfff7f7f7.toInt() else muted
-        contentDescription = "$title ${counter?.value ?: ""}".trim()
+        contentDescription = if (counts) "$title ${counter?.value ?: ""}".trim() else title
         invalidate()
     }
 
@@ -109,7 +109,7 @@ internal class PostControl @JvmOverloads constructor(context: Context, val actio
         paint.textSize *= min(1f, remaining / paint.measureText(value).coerceAtLeast(1f))
         val text = paint.measureText(value)
         val cx = (width - (if (vertical) 0f else text + gap)) / 2f
-        val cy = if (vertical) (height - label - gap) / 2f else height / 2f
+        val cy = if (vertical && value.isNotEmpty()) (height - label - gap) / 2f else height / 2f
         canvas.withTranslation(cx - side / 2f, cy - side / 2f) {
             canvas.scale(side / 24, side / 24)
             if (vertical) paint.setShadowLayer(2f, 0f, .8f, 0x78000000)

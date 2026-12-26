@@ -102,6 +102,7 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
     private var page = false
     private val scroll = PhotoScroll()
     private val index get() = scroll.index
+    val currentIndex get() = if (photos.isEmpty()) null else index
     private var positions: PhotoPositions? = null
     private var loader: PostImages? = null
     private var onFailure: (Throwable) -> Unit = {}

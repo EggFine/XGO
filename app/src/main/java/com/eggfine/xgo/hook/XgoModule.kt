@@ -4,6 +4,8 @@ import android.app.Application
 import android.os.SystemClock
 import android.util.Log
 import com.eggfine.xgo.FeedStyle
+import com.eggfine.xgo.Capability
+import com.eggfine.xgo.SessionReport
 import com.eggfine.xgo.ModuleSettings
 import com.eggfine.xgo.Option
 import com.eggfine.xgo.XTarget
@@ -30,9 +32,10 @@ class XgoModule : XposedModule() {
             val settings = ModuleSettings.read(prefs)
             val options = settings.options
             val navigation = settings.navigation
-            val customizeFeed = settings.feed != FeedStyle.ORIGINAL
+            val stats = if (settings.diagnostics) SessionReport() else null
+            val customizeFeed = settings.feed != FeedStyle.ORIGINAL || settings.filters.active || settings.downloads.enabled
             val customize = navigation.enabled || customizeFeed
-            if (!customize && Option.TIMING !in options) return
+            if (!customize && stats == null && Option.TIMING !in options) return
             val loader = param.classLoader
 
             val app = Class.forName(XTarget.APPLICATION, false, loader)
@@ -42,6 +45,8 @@ class XgoModule : XposedModule() {
             hook(method).setId("xgo.application.onCreate")
                 .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
                 .intercept { chain ->
+                    if (stats != null) runCatching { stats.listen(chain.thisObject as Application) }
+                        .onFailure { report(Log.WARN, "event=report_unavailable") }
                     if (customize) {
                         runCatching {
                             val context = chain.thisObject as Application
@@ -53,17 +58,21 @@ class XgoModule : XposedModule() {
                                 report(Log.INFO, "event=compatibility build=$version mode=$mode")
                                 val adaptive = mode == XTarget.Mode.AUTOMATIC
                                 val immersive = if (customizeFeed) {
+                                    if (settings.feed != FeedStyle.ORIGINAL) stats?.matched(Capability.FEED, false)
+                                    if (settings.filters.ads) stats?.matched(Capability.ADS, false)
+                                    if (settings.filters.content) stats?.matched(Capability.FILTER, false)
+                                    if (settings.downloads.enabled) stats?.matched(Capability.MEDIA, false)
                                     runCatching {
                                         val host = HostCompose(loader, adaptive) {
                                             report(Log.INFO, "event=compatibility_matched site=${it.name}")
                                         }
-                                        HomeFeed(host, settings.feed).install(this) { report(Log.INFO, it) }
+                                        HomeFeed(host, settings.feed, settings, stats).install(this) { report(Log.INFO, it) }
                                     }.onFailure {
                                         report(Log.WARN, "event=feature_skipped feature=feed reason=${it.javaClass.simpleName}")
-                                    }.isSuccess && settings.feed == FeedStyle.PAGES
+                                    }.getOrDefault(false) && settings.feed == FeedStyle.PAGES
                                 } else false
                                 if (navigation.enabled || immersive) {
-                                    XNavigation(this, navigation, loader, adaptive, immersive).install()
+                                    XNavigation(this, navigation, loader, adaptive, immersive, stats).install()
                                 }
                             } else report(Log.WARN, "event=missing_x_build")
                         }.onFailure {
