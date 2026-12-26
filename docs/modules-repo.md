@@ -17,7 +17,9 @@ XGO is an LSPosed module for customizing X (Twitter) on Android. Choose which ta
 
 - Android 13 or later
 - LSPosed with libxposed API 102 and remote preferences
-- X for Android **12.54.2-prod.01** (build `312542001`) for the current navigation features
+- X for Android **12.54.2-prod.01** (build `312542001`) is the reference version.
+
+Starting with Canary 0.2.0, XGO checks features individually on other X builds and skips any that cannot be matched reliably. Earlier builds require the reference version. Your settings are preserved.
 
 ## Getting started
 

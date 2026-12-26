@@ -41,6 +41,14 @@ internal data class Navigation(
     val needsNavigation get() = hidden.isNotEmpty() || centerPost || topSearch || showMe || customSearch
     val enabled get() = needsNavigation || drawer.hidden.isNotEmpty()
 
+    /** Only change the effective session. The user's preferences survive a skipped hook. */
+    fun supported(post: Boolean, me: Boolean, title: Boolean, search: Boolean): Navigation = copy(
+        centerPost = centerPost && post,
+        showMe = showMe && me,
+        topSearch = topSearch && title && search,
+        searchDestination = if (search) searchDestination else SearchDestination.EXPLORE,
+    )
+
     fun visible(name: String) = name !in hidden && !(topSearch && name == SEARCH)
 
     /** X's sliding indicator expects at least two tabs and a valid selected index. */

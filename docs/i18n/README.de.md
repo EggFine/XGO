@@ -55,7 +55,9 @@ Die Suche oben blendet den Tab unten vorübergehend aus. Der Modus bleibt beim V
 
 ## Installation
 
-Du brauchst **Android 13 oder neuer** und **LSPosed mit libxposed API 102 und Unterstützung für Remote Preferences**. Die Navigation lässt sich derzeit nur in **X `12.54.2-prod.01`** (Build `312542001`) ändern.
+Du brauchst **Android 13 oder neuer** und **LSPosed mit libxposed API 102 und Unterstützung für Remote Preferences**. Als Referenz dient **X `12.54.2-prod.01`** (`312542001`).
+
+Ab Canary 0.2.0 prüft XGO bei anderen Versionen die Kompatibilität jeder Funktion automatisch. Bei fehlenden oder mehrdeutigen Treffern überspringt XGO die betroffene Funktion und behält deine Einstellungen bei. Die APK von `12.54.3-prod.01` (`312543001`) wurde offline geprüft. Die Bestätigung auf einem Gerät steht noch aus.
 
 1. Installiere die signierte APK aus den [Releases](https://github.com/EggFine/XGO/releases) oder dem [LSPosed-Modulverzeichnis](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases). Ein [Debug-Build](#aus-dem-quellcode-bauen) hat eine andere Signatur. Notiere deine Einstellungen, bevor du ihn deinstallierst.
 2. Aktiviere XGO und wähle als Ziel ausschließlich X (`com.twitter.android`). Öffne XGO anschließend erneut.
@@ -114,6 +116,8 @@ Die APK liegt unter `app/build/outputs/apk/debug/app-debug.apk`. Bei einem vorha
 Manifest und Methodensignaturen wurden für diesen X-Build statisch geprüft. Seitenleiste, Profilverknüpfungen und die Suche von X müssen noch auf einem Gerät mit angemeldetem Konto geprüft werden. Die [Modulkonfiguration](../../app/src/main/resources/META-INF/xposed) beschränkt den Geltungsbereich auf X. Die Einstellungs-App fordert keine Internetberechtigung an.
 
 [XNavigation](../../app/src/main/java/com/eggfine/xgo/hook/XNavigation.kt) protokolliert die Registrierung der Hooks mit `navigation_installed`. Achte bei der unteren Leiste auf `classic_rendered` oder `glass_rendered` und beim oberen Suchfeld auf `title_rendered`. [DrawerHooks](../../app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) filtert eine Kopie der Menüliste.
+
+Im LSPosed-Protokoll zeigt `compatibility_matched` einen neu erkannten Einstiegspunkt. `feature_skipped` nennt die übersprungene Funktion und den Grund.
 
 Aktiviere auf der Startseite **Startzeit messen** und starte X neu. Filtere das LSPosed-Protokoll nach `XGO`. Der Eintrag `event=application_created duration_us=…` misst nur die Dauer von `XApplication.onCreate()` in Mikrosekunden.
 

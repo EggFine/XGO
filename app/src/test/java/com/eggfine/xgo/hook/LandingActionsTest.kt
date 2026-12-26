@@ -35,8 +35,10 @@ class LandingActionsTest {
     // The object passed to e0.g by the normal tab layout delegates to j0.
     // Deliberately no f field here: reading it on this object was the regression.
     class Tabs(@JvmField val K: Surface)
+    class BoundAction(val signature: String, val boundReceiver: Any)
     private val routes = LandingActions { name ->
         when (name) {
+            "kotlin.jvm.internal.CallableReference" -> BoundAction::class.java
             "com.x.main.api.landing.a1", "com.x.main.landing.j0" -> Surface::class.java
             "com.x.main.tabs.b0" -> Tabs::class.java
             "com.x.main.api.landing.j0", "com.x.main.api.landing.w" -> Profile::class.java
@@ -126,5 +128,23 @@ class LandingActionsTest {
             routes.openHistory(fromTop = true) { switched = true }
         }
         assertFalse(switched)
+    }
+
+    @Test fun shortcutCallbacksNeedBothTheRightSignatureAndTheLiveDrawer() {
+        val home = Surface()
+        val theme = BoundAction("onThemeSettingsClicked()V", home.drawer)
+        val grok = BoundAction("onGrokClicked(Z)V", home.drawer)
+        routes.requireDrawerActions()
+        routes.attach(home, null)
+        routes.bindDrawerActions(grok, theme)
+        assertNull(routes.currentShortcut(isTheme = true))
+        assertNull(routes.currentShortcut(isTheme = false))
+        routes.bindDrawerActions(theme, grok)
+        assertEquals(theme, routes.currentShortcut(isTheme = true))
+        assertEquals(grok, routes.currentShortcut(isTheme = false))
+        val next = Surface()
+        routes.attach(next, null)
+        assertNull(routes.currentShortcut(isTheme = true))
+        assertNull(routes.currentShortcut(isTheme = false))
     }
 }

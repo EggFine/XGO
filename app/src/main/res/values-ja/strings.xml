@@ -52,7 +52,7 @@
     <string name="nav_about">情報</string>
     <string name="bar_preview">プレビュー</string>
     <string name="bar_preview_note">プレビューのみです。保存するには対応するフレームワークに接続してください。</string>
-    <string name="bar_unsupported">プレビューのみです。対応バージョンは X 12.54.2-prod.01 です。</string>
+    <string name="auto_compatibility">自動互換モードです。設定は自動保存され、X の再起動後に反映されます。互換性を確認できない機能はスキップします。</string>
     <string name="bar_compose_hint">ホームのフローティング投稿ボタンを下部バーの中央に移動します。</string>
     <string name="bar_search_preview">Xを検索</string>
     <string name="bar_title">表示するタブ</string>

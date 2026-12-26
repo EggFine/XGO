@@ -52,7 +52,7 @@
     <string name="nav_about">حول</string>
     <string name="bar_preview">معاينة</string>
     <string name="bar_preview_note">للمعاينة فقط. اتصل بإطار عمل متوافق لحفظ التغييرات.</string>
-    <string name="bar_unsupported">للمعاينة فقط. الإصدار المدعوم هو X 12.54.2-prod.01.</string>
+    <string name="auto_compatibility">وضع التوافق التلقائي. تُحفظ الإعدادات تلقائيًا وتُطبّق بعد إعادة تشغيل X. يتم تخطي الميزات التي يتعذّر التأكد من توافقها.</string>
     <string name="bar_compose_hint">ينقل زر النشر العائم إلى وسط الشريط السفلي.</string>
     <string name="bar_search_preview">البحث في X</string>
     <string name="bar_title">علامات التبويب الظاهرة</string>

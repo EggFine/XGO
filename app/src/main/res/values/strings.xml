@@ -52,7 +52,7 @@
     <string name="nav_about">About</string>
     <string name="bar_preview">Preview</string>
     <string name="bar_preview_note">Preview only. Connect XGO to a supported framework to save changes.</string>
-    <string name="bar_unsupported">Preview only. This layout supports X 12.54.2-prod.01.</string>
+    <string name="auto_compatibility">Automatic compatibility. Changes save automatically. Restart X to apply them. Unmatched features will be skipped.</string>
     <string name="bar_compose_hint">Move the floating home button into the bottom bar.</string>
     <string name="bar_search_preview">Search X</string>
     <string name="bar_title">Choose which tabs to show</string>

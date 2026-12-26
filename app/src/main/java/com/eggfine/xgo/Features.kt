@@ -23,8 +23,8 @@ internal fun Features(
     clearance: Dp,
 ) {
     val language = LocalConfiguration.current.locales[0].language
-    val compatible = snapshot?.build == XTarget.SUPPORTED_BUILD
-    val live = snapshot?.settings?.takeIf { compatible }
+    val mode = XTarget.mode(snapshot?.build)
+    val live = snapshot?.settings?.takeUnless { mode == XTarget.Mode.UNAVAILABLE }
     var preview by remember(live == null) { mutableStateOf(ModuleSettings()) }
     val settings = live ?: preview
     val rows = remember(settings) { settings.catalog() }
@@ -35,8 +35,8 @@ internal fun Features(
     var fromChanges by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val note = when {
-        snapshot?.build != null && !compatible -> R.string.bar_unsupported
         live == null -> R.string.bar_preview_note
+        mode == XTarget.Mode.AUTOMATIC -> R.string.auto_compatibility
         else -> R.string.apply_note
     }
     fun open(section: Section, key: String? = null) {

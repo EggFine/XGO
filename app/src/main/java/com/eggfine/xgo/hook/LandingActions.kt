@@ -3,13 +3,37 @@ package com.eggfine.xgo.hook
 import java.lang.ref.WeakReference
 
 /**
- * X 312542001. The drawer's Profile command resolves the signed-in user when
+ * The drawer's Profile command resolves the signed-in user when
  * invoked. Never cache an account, reconstruct a profile URL or read its fields.
  */
 internal class LandingActions(private val type: (String) -> Class<*>) {
     private var landing = WeakReference<Any>(null)
     private var awaitingProfile = false
     private var profileScreen = WeakReference<Any>(null)
+    private var theme = WeakReference<Any>(null)
+    private var grok = WeakReference<Any>(null)
+    private val callable by lazy { type("kotlin.jvm.internal.CallableReference") }
+    private val signature by lazy { callable.getMethod("getSignature") }
+    private val receiver by lazy { callable.getMethod("getBoundReceiver") }
+
+    fun requireDrawerActions() {
+        check(signature.returnType == String::class.java && receiver.returnType == Any::class.java)
+    }
+
+    /** Hold only the supplied actions, never a strong reference to their receiver. */
+    fun bindDrawerActions(themeAction: Any?, grokAction: Any?) {
+        fun checked(action: Any?, expected: String): WeakReference<Any> {
+            val matches = action != null && callable.isInstance(action) && signature.invoke(action) == expected
+            return WeakReference(if (matches) action else null)
+        }
+        theme = checked(themeAction, "onThemeSettingsClicked()V")
+        grok = checked(grokAction, "onGrokClicked(Z)V")
+    }
+
+    fun currentShortcut(isTheme: Boolean): Any? {
+        val action = (if (isTheme) theme else grok).get() ?: return null
+        return action.takeIf { receiver.invoke(it) === currentDrawer() }
+    }
 
     private val surface by lazy { type("com.x.main.api.landing.a1") }
     private val drawer by lazy { surface.getMethod("p").apply { isAccessible = true } }
@@ -34,6 +58,22 @@ internal class LandingActions(private val type: (String) -> Class<*>) {
             String::class.java, type("com.x.navigation.qr"), String::class.java,
             type("com.x.models.search.t0"), java.lang.Boolean.TYPE, Integer.TYPE,
         ).apply { isAccessible = true }
+    }
+
+    fun requireHistory() {
+        check(surface.isAssignableFrom(tabType) && surface.isAssignableFrom(landingType))
+        check(delegate.type == landingType && router.type == openScreen.declaringClass)
+        check(openScreen.returnType == Void.TYPE)
+        check(openScreen.parameterTypes.first().isAssignableFrom(searchArgs.declaringClass))
+        check(searchArgs.declaringClass.getDeclaredField("e").type == java.lang.Boolean.TYPE)
+    }
+
+    fun requireProfile() {
+        check(drawer.returnType.isAssignableFrom(drawerClick.declaringClass))
+        check(drawerClick.returnType == Void.TYPE)
+        check(drawerClick.parameterTypes.single().isInstance(profileCommand))
+        check(DrawerTypes.verifiedName(profileCommand) == "com.x.main.api.landing.j0")
+        check(type("com.x.navigation.xq").isAssignableFrom(type("com.x.navigation.pu")))
     }
 
     fun attach(current: Any, screen: Any?) {

@@ -55,7 +55,9 @@ XGO 是面向 Android 版 X（Twitter）的 LSPosed 客制化模块。目前支�
 
 ## 安装
 
-需要 **Android 13 或更高版本**，以及支持 **libxposed API 102 和远程偏好设置的 LSPosed**。当前导航功能仅适配 **X `12.54.2-prod.01`**（版本号 `312542001`）。
+需要 **Android 13 或更高版本**，以及支持 **libxposed API 102 和远程偏好设置的 LSPosed**。基准版本为 **X `12.54.2-prod.01`**（`312542001`）。
+
+从 Canary 0.2.0 起，遇到其他版本时，XGO 默认逐项尝试适配。找不到入口或存在多个候选时，跳过对应功能，保留原有设置。已用 `12.54.3-prod.01`（`312543001`）的 APK 做离线匹配，具体行为仍需真机验证。
 
 1. 从 [Releases](https://github.com/EggFine/XGO/releases) 或 [LSPosed 模块仓库](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases) 下载安装发行版 APK。若已安装[调试版](#从源码构建)，请先记下设置并卸载旧包，两者签名不同。
 2. 启用 XGO，作用域只勾选 X（`com.twitter.android`），再重新打开 XGO。
@@ -114,6 +116,8 @@ cd XGO
 已静态核对上述 X 版本的清单和方法签名，侧栏、主页快捷菜单和原生搜索仍需在登录 X 的真机上确认。[模块配置](../../app/src/main/resources/META-INF/xposed)将作用域限定为 X，XGO 设置应用没有申请联网权限。
 
 [XNavigation](../../app/src/main/java/com/eggfine/xgo/hook/XNavigation.kt) 注册完成后会记录 `navigation_installed`。`classic_rendered` 和 `glass_rendered` 分别对应普通底栏和玻璃底栏，`title_rendered` 对应顶部搜索框。[DrawerHooks](../../app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) 只过滤侧栏列表的副本。
+
+在 LSPosed 日志里搜索 `compatibility_matched` 可查看重新定位的入口，`feature_skipped` 会列出跳过的功能和原因。
 
 在首页打开「初始化计时」后重启 X。按 `XGO` 过滤框架日志，`event=application_created duration_us=…` 仅统计 `XApplication.onCreate()` 调用链耗时，单位为微秒。
 

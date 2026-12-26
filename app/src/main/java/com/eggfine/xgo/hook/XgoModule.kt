@@ -45,9 +45,11 @@ class XgoModule : XposedModule() {
                             val version = context.packageManager.getPackageInfo(
                                 XTarget.PACKAGE, android.content.pm.PackageManager.PackageInfoFlags.of(0),
                             ).longVersionCode
-                            if (version == XTarget.SUPPORTED_BUILD) {
-                                XNavigation(this, navigation, loader).install()
-                            } else report(Log.WARN, "event=unsupported_x_build")
+                            val mode = XTarget.mode(version)
+                            if (mode != XTarget.Mode.UNAVAILABLE) {
+                                report(Log.INFO, "event=compatibility build=$version mode=$mode")
+                                XNavigation(this, navigation, loader, mode == XTarget.Mode.AUTOMATIC).install()
+                            } else report(Log.WARN, "event=missing_x_build")
                         }.onFailure {
                             report(Log.WARN, "event=navigation_skipped reason=${it.javaClass.simpleName}")
                         }

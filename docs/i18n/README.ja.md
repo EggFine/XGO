@@ -55,7 +55,9 @@ XGO は Android 版 X（Twitter）をカスタマイズする LSPosed モジュ�
 
 ## インストール
 
-**Android 13 以降**と、**libxposed API 102 およびリモート設定に対応した LSPosed** が必要です。現在、ナビゲーションの変更は **X `12.54.2-prod.01`**（ビルド `312542001`）でのみ有効です。
+**Android 13 以降**と、**libxposed API 102 およびリモート設定に対応した LSPosed** が必要です。基準バージョンは **X `12.54.2-prod.01`**（`312542001`）です。
+
+Canary 0.2.0 以降では、他のバージョンでも機能ごとに互換性を自動確認します。対象が見つからない場合や候補が複数ある場合は、設定を維持したまま該当機能をスキップします。`12.54.3-prod.01`（`312543001`）の APK で照合を行いました。実機での動作確認は別途必要です。
 
 1. [Releases](https://github.com/EggFine/XGO/releases) または [LSPosed モジュールリポジトリ](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases) から署名済み APK を入手します。[デバッグ版](#ソースからビルド)とは署名が異なるため、設定を控えてから旧版をアンインストールしてください。
 2. XGO を有効にし、スコープで X（`com.twitter.android`）だけを選択してから、XGO を開き直します。
@@ -114,6 +116,8 @@ cd XGO
 対象の X のマニフェストとメソッドのシグネチャを静的に確認しています。サイドバー、ショートカット、標準検索の動作はログイン済みの実機での確認が必要です。[モジュールの設定](../../app/src/main/resources/META-INF/xposed)で対象を X に限定しています。XGO の設定アプリはインターネット権限を要求しません。
 
 [XNavigation](../../app/src/main/java/com/eggfine/xgo/hook/XNavigation.kt) はフックの登録時に `navigation_installed` を記録します。下部バーの描画は `classic_rendered` または `glass_rendered`、上部の検索欄は `title_rendered` で確認できます。[DrawerHooks](../../app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) はサイドバーの一覧をコピーしてから絞り込みます。
+
+LSPosed のログで `compatibility_matched` は検出した移動先を、`feature_skipped` はスキップした機能と理由を示します。
 
 ホームで「初期化時間を計測」を有効にし、X を再起動します。LSPosed ログを `XGO` で絞り込むと、`event=application_created duration_us=…` に `XApplication.onCreate()` の処理時間だけがマイクロ秒単位で表示されます。
 

@@ -1,13 +1,9 @@
 package com.eggfine.xgo.hook
 
 import com.eggfine.xgo.DrawerItem
-import com.eggfine.xgo.hook.HostCompose.Companion.COMPOSER
-import com.eggfine.xgo.hook.HostCompose.Companion.FUNCTION0
-import com.eggfine.xgo.hook.HostCompose.Companion.FUNCTION1
-import com.eggfine.xgo.hook.HostCompose.Companion.MODIFIER
 import com.eggfine.xgo.navigation.ProfileMenuView
-import io.github.libxposed.api.XposedInterface
-import java.lang.reflect.Method
+import java.lang.reflect.Modifier
+import java.util.concurrent.ConcurrentHashMap
 
 /** The names here correspond to the 312542001 drawer item sealed hierarchy. */
 internal object DrawerTypes {
@@ -39,6 +35,43 @@ internal object DrawerTypes {
 
     fun identify(name: String): DrawerItem? = types[name]
 
+    // A renamed singleton may otherwise make a setting hide an unrelated menu.
+    // Only inspect constant labels on stateless singleton types. Never stringify
+    // the account-dependent arguments of Premium or Grok.
+    private val markers = mapOf(
+        "j0" to "Profile", "n0" to "UnderReview", "q" to "Calls", "r" to "Communities",
+        "o" to "Bookmarks", "d0" to "Lists", "l0" to "Spaces", "t" to "CreatorStudio",
+        "k0" to "Settings", "b0" to "HelpCenter", "n" to "Articles", "s" to "CommunityNotes",
+        "m0" to "Sports", "m" to "Analytics", "y" to "FollowRequests", "f0" to "Monetization",
+        "h0" to "OfflineHub", "p" to "Boost", "x" to "Feedback",
+    )
+    private val validated = ConcurrentHashMap<Class<*>, Boolean>()
+
+    fun verifiedName(item: Any?): String {
+        val cls = item?.javaClass ?: return ""
+        if (cls.name !in types) return ""
+        val valid = validated.getOrPut(cls) {
+            runCatching {
+                val field = cls.getDeclaredField("a")
+                val id = cls.name.removePrefix(PREFIX)
+                val parent = if (id == "a0" || id == "v") "o0" else "w"
+                check(cls.interfaces.any { it.name == PREFIX + parent })
+                when (id) {
+                    "i0" -> field.type.name == PREFIX + "h1"
+                    "a0" -> field.type.name == "com.x.main.api.o" &&
+                        cls.getDeclaredField("b").type == java.lang.Boolean.TYPE
+                    "v" -> field.type.name == "ai.x.grok.bots.data.x20"
+                    else -> {
+                        check(cls.declaredFields.all { Modifier.isStatic(it.modifiers) })
+                        field.isAccessible = true
+                        field.type == cls && field.get(null) === item && item.toString() == markers[id]
+                    }
+                }
+            }.getOrDefault(false)
+        }
+        return if (valid) cls.name else ""
+    }
+
     fun <T> filtered(items: List<T>, hidden: Set<DrawerItem>, classify: (T) -> String): List<T> =
         items.filterNot { identify(classify(it)) in hidden }
 
@@ -51,7 +84,7 @@ internal object DrawerTypes {
 internal class DrawerHooks(
     private val host: HostCompose,
     private val landing: LandingActions,
-    private val install: (Method, String, (XposedInterface.Chain) -> Any?) -> Unit,
+    private val install: RegisterHook,
     private val report: (Throwable) -> Unit,
 ) {
     private val ownHeader = ThreadLocal<Boolean>()
@@ -59,42 +92,37 @@ internal class DrawerHooks(
     private val rawItems by lazy { drawerType.getDeclaredField("L").apply { isAccessible = true } }
     private val readItems by lazy { host.type("com.x.utils.c1").getMethod("getValue").apply { isAccessible = true } }
 
+    private fun identify(item: Any?) =
+        if (host.adaptive) DrawerTypes.verifiedName(item) else item?.javaClass?.name.orEmpty()
+
     fun filter(hidden: Set<DrawerItem>) {
-        val drawer = host.target(
-            "com.x.main.drawer.k", "b", 36, 1 to "java.util.List", 2 to "com.x.main.drawer.d0",
-            13 to "java.util.List", 19 to MODIFIER, 33 to COMPOSER, 35 to "int",
-        )
-        install(drawer, "drawerItems") { chain ->
+        install(host.target(UiSite.DRAWER), "drawerItems") { chain ->
             val args = runCatching {
                 val original = chain.getArg(1) as List<*>
-                val filtered = DrawerTypes.filtered(original, hidden) { it?.javaClass?.name.orEmpty() }
+                val filtered = DrawerTypes.filtered(original, hidden, ::identify)
                 if (filtered.size == original.size) null else chain.args.toTypedArray().apply { this[1] = filtered }
             }.onFailure(report).getOrNull()
             if (args == null) chain.proceed() else chain.proceed(args)
         }
-        if (DrawerItem.THEME in hidden) {
-            val theme = host.target(
-                "com.x.main.drawer.k", "d", 4, 0 to "int", 1 to COMPOSER, 2 to MODIFIER, 3 to FUNCTION0,
-            )
-            install(theme, "drawerTheme") { null }
-        }
-        if (DrawerItem.PREMIUM in hidden) {
-            // Some accounts also get a verification card above or below the menu.
-            val card = host.target(
-                "com.x.main.drawer.k", "e", 8, 0 to "com.x.main.api.j",
-                4 to "com.x.main.api.landing.w0", 6 to COMPOSER, 7 to "int",
-            )
-            install(card, "drawerPremiumCard") { null }
-        }
+    }
+
+    fun hideTheme() {
+        install(host.target(UiSite.THEME), "drawerTheme") { null }
+    }
+
+    fun hidePremiumCard() {
+        install(host.target(UiSite.PREMIUM), "drawerPremiumCard") { null }
     }
 
     fun addProfileMenus(pins: Set<DrawerItem>) {
-        val owner = "com.x.profile.header.q8"
-        val state = "com.x.profile.header.r7"
-        val header = host.target(owner, "k", 15, 0 to state, 1 to FUNCTION1, 13 to COMPOSER, 14 to "int")
-        val body = host.target(owner, "m", 28, 0 to "com.x.models.l8", 4 to MODIFIER, 23 to COMPOSER)
-        val isOwner = host.type(state).getDeclaredField("M").apply { isAccessible = true }
+        val header = host.target(UiSite.PROFILE)
+        val body = host.target(UiSite.PROFILE_BODY)
+        val state = header.parameterTypes[0]
+        val isOwner = state.getDeclaredField("M").apply { isAccessible = true }
         check(isOwner.type == java.lang.Boolean.TYPE)
+        check(state.getDeclaredField("L").type == java.lang.Boolean.TYPE)
+        check(state.getDeclaredField("N").type == Boolean::class.javaObjectType)
+        check(rawItems.type == readItems.declaringClass)
         install(header, "profileScope") { chain ->
             val previous = ownHeader.get()
             ownHeader.set(runCatching { isOwner.getBoolean(chain.getArg(0)) }.onFailure(report).getOrDefault(false))
@@ -110,7 +138,13 @@ internal class DrawerHooks(
             val result = chain.proceed()
             if (ownHeader.get() == true) {
                 runCatching {
-                    val visible = DrawerTypes.shortcuts(currentItems(), pins) { it.javaClass.name }
+                    val visible = DrawerTypes.shortcuts(currentItems(), pins, ::identify).filter { entry ->
+                        !host.adaptive || when (entry) {
+                            DrawerItem.THEME -> landing.currentShortcut(isTheme = true) != null
+                            DrawerItem.GROK_BOT -> landing.currentShortcut(isTheme = false) != null
+                            else -> true
+                        }
+                    }
                     if (visible.isNotEmpty()) {
                         host.render(chain.getArg(23), null, ::ProfileMenuView) { view ->
                             (view as ProfileMenuView).bind(visible) { entry ->
@@ -132,6 +166,12 @@ internal class DrawerHooks(
     }
 
     private fun open(entry: DrawerItem) {
+        if (host.adaptive && (entry == DrawerItem.THEME || entry == DrawerItem.GROK_BOT)) {
+            val isTheme = entry == DrawerItem.THEME
+            val action = checkNotNull(landing.currentShortcut(isTheme))
+            if (isTheme) host.composePost.invoke(action) else host.click.invoke(action, false)
+            return
+        }
         if (entry == DrawerItem.THEME) {
             // Same bound onThemeSettingsClicked function reference as the native footer.
             val constructor = host.type("com.x.main.a0").getDeclaredConstructor(
@@ -145,7 +185,7 @@ internal class DrawerHooks(
             host.composePost.invoke(action)
             return
         }
-        val original = currentItems().first { DrawerTypes.identify(it.javaClass.name) == entry }
+        val original = currentItems().first { DrawerTypes.identify(identify(it)) == entry }
         if (entry == DrawerItem.GROK_BOT) {
             val action = drawerType.getDeclaredMethod("g", java.lang.Boolean.TYPE).apply { isAccessible = true }
             action.invoke(landing.currentDrawer(), false)

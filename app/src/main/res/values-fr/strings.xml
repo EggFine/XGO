@@ -52,7 +52,7 @@
     <string name="nav_about">À propos</string>
     <string name="bar_preview">Aperçu</string>
     <string name="bar_preview_note">Aperçu uniquement. Un framework compatible est requis pour enregistrer.</string>
-    <string name="bar_unsupported">Aperçu uniquement. Compatible avec X 12.54.2-prod.01.</string>
+    <string name="auto_compatibility">Adaptation automatique. Les réglages sont enregistrés automatiquement. Relancez X pour les appliquer. Les fonctions non reconnues sont ignorées.</string>
     <string name="bar_compose_hint">Place le bouton flottant de publication au centre de la barre du bas.</string>
     <string name="bar_search_preview">Rechercher sur X</string>
     <string name="bar_title">Onglets visibles</string>

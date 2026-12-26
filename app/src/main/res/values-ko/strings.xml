@@ -52,7 +52,7 @@
     <string name="nav_about">정보</string>
     <string name="bar_preview">미리보기</string>
     <string name="bar_preview_note">미리보기 전용입니다. 저장하려면 호환되는 프레임워크에 연결하세요.</string>
-    <string name="bar_unsupported">미리보기 전용입니다. X 12.54.2-prod.01에서 지원됩니다.</string>
+    <string name="auto_compatibility">자동 호환 모드입니다. 설정은 자동 저장되며 X를 다시 시작하면 적용됩니다. 호환성을 확인할 수 없는 기능은 건너뜁니다.</string>
     <string name="bar_compose_hint">홈의 플로팅 게시 버튼을 하단 바 가운데로 옮깁니다.</string>
     <string name="bar_search_preview">X 검색</string>
     <string name="bar_title">표시할 하단 탭</string>

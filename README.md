@@ -55,7 +55,9 @@ Moving Search to the top hides the bottom tab until you move it back. Your mode 
 
 ## Installation
 
-Use **Android 13 or later** and **LSPosed with libxposed API 102 and remote preferences**. Navigation changes currently target only **X `12.54.2-prod.01`** (build `312542001`).
+Use **Android 13 or later** and **LSPosed with libxposed API 102 and remote preferences**. The reference build is **X `12.54.2-prod.01`** (`312542001`).
+
+Starting with Canary 0.2.0, XGO automatically checks each feature on other builds. It skips a feature if its entry points are missing or ambiguous and keeps your settings. The checks on `12.54.3-prod.01` (`312543001`) used the APK offline. This does not guarantee every feature works on the device.
 
 1. Download the signed APK from [Releases](https://github.com/EggFine/XGO/releases) or the [LSPosed repository](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases). If you have a [debug build](#build-from-source), record your settings before uninstalling it. The release uses a different signing key.
 2. Enable **XGO**, select only **X** (`com.twitter.android`) in its scope, then reopen XGO.
@@ -114,6 +116,8 @@ Find the APK at `app/build/outputs/apk/debug/app-debug.apk`. In an existing clon
 The manifest and method signatures were checked against this X build. The sidebar, shortcuts, and native search still need confirmation on a signed-in device. [Module metadata](app/src/main/resources/META-INF/xposed) limits the scope to X. The settings app requests no Internet permission.
 
 [XNavigation](app/src/main/java/com/eggfine/xgo/hook/XNavigation.kt) logs `navigation_installed` when the hooks are registered. Look for `classic_rendered` or `glass_rendered` for the bottom bar and `title_rendered` for the top field. [DrawerHooks](app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) filters a copy of the sidebar list.
+
+In LSPosed logs, `compatibility_matched` identifies a relocated entry point. `feature_skipped` gives the feature and reason.
 
 To measure initialization, turn on **Time initialization** on Home and restart X. Filter LSPosed logs by `XGO`. The value in `event=application_created duration_us=…` covers only `XApplication.onCreate()`, in microseconds.
 

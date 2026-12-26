@@ -52,7 +52,7 @@
     <string name="nav_about">关于</string>
     <string name="bar_preview">效果预览</string>
     <string name="bar_preview_note">当前仅预览。连接支持远程配置的框架后即可保存。</string>
-    <string name="bar_unsupported">当前仅预览。此布局适用于 X 12.54.2-prod.01。</string>
+    <string name="auto_compatibility">自动适配中。设置自动保存，重启 X 后生效。无法确认兼容的功能会跳过。</string>
     <string name="bar_compose_hint">把首页悬浮发帖按钮移到底栏中央。</string>
     <string name="bar_search_preview">搜索 X</string>
     <string name="bar_title">关闭不需要的底栏项目</string>

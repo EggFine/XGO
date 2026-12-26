@@ -52,7 +52,7 @@
     <string name="nav_about">Info</string>
     <string name="bar_preview">Vorschau</string>
     <string name="bar_preview_note">Nur Vorschau. Zum Speichern ist ein kompatibles Framework erforderlich.</string>
-    <string name="bar_unsupported">Nur Vorschau. Unterstützt wird X 12.54.2-prod.01.</string>
+    <string name="auto_compatibility">Automatische Anpassung. Änderungen werden automatisch gespeichert und nach dem Neustart von X angewendet. Nicht eindeutig erkannte Funktionen werden übersprungen.</string>
     <string name="bar_compose_hint">Verschiebt den schwebenden Post-Button in die Mitte der unteren Leiste.</string>
     <string name="bar_search_preview">X durchsuchen</string>
     <string name="bar_title">Sichtbare Tabs</string>

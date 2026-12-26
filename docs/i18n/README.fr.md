@@ -55,7 +55,9 @@ Le champ du haut masque temporairement l’onglet du bas. Le mode choisi reste l
 
 ## Installation
 
-Il faut **Android 13 ou une version ultérieure** et **LSPosed avec prise en charge de l’API 102 de libxposed et des préférences à distance**. Les modifications de navigation sont actuellement réservées à **X `12.54.2-prod.01`** (build `312542001`).
+Il faut **Android 13 ou une version ultérieure** et **LSPosed avec prise en charge de l’API 102 de libxposed et des préférences à distance**. La version de référence est **X `12.54.2-prod.01`** (`312542001`).
+
+À partir de Canary 0.2.0, XGO vérifie automatiquement chaque fonction sur les autres versions. Si la cible est introuvable ou ambiguë, XGO ignore la fonction concernée et conserve vos réglages. Le contrôle hors ligne de l’APK `12.54.3-prod.01` (`312543001`) reste à confirmer sur appareil.
 
 1. Installez l’APK signé depuis les [versions publiées](https://github.com/EggFine/XGO/releases) ou le [dépôt LSPosed](https://github.com/Xposed-Modules-Repo/com.eggfine.xgo/releases). La [version de débogage](#compilation) utilise une autre signature. Notez vos réglages avant de la désinstaller.
 2. Activez XGO. Dans son champ d’application, sélectionnez uniquement X (`com.twitter.android`), puis rouvrez XGO.
@@ -114,6 +116,8 @@ L’APK se trouve dans `app/build/outputs/apk/debug/app-debug.apk`. Pour un dép
 Le manifeste et les signatures des méthodes ont été vérifiés par analyse statique de cette version de X. Le menu latéral, les raccourcis et la recherche native restent à confirmer sur un appareil connecté à un compte X. La [configuration du module](../../app/src/main/resources/META-INF/xposed) cible uniquement X. L’application de réglages ne demande aucune autorisation d’accès à Internet.
 
 [XNavigation](../../app/src/main/java/com/eggfine/xgo/hook/XNavigation.kt) consigne `navigation_installed` lors de l’enregistrement des hooks. Les événements `classic_rendered` et `glass_rendered` identifient la barre du bas, et `title_rendered` le champ du haut. [DrawerHooks](../../app/src/main/java/com/eggfine/xgo/hook/DrawerHooks.kt) filtre une copie de la liste des menus.
+
+Dans le journal LSPosed, `compatibility_matched` indique une cible retrouvée et `feature_skipped` précise la fonction ignorée et le motif.
 
 Activez **Mesurer l’initialisation** dans Accueil et relancez X. Filtrez le journal LSPosed sur `XGO`. La valeur `event=application_created duration_us=…` indique uniquement la durée de `XApplication.onCreate()` en microsecondes.
 

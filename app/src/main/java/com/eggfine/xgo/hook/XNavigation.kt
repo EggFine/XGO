@@ -1,12 +1,9 @@
 package com.eggfine.xgo.hook
 
 import android.util.Log
+import com.eggfine.xgo.DrawerItem
 import com.eggfine.xgo.Navigation
 import com.eggfine.xgo.SearchDestination
-import com.eggfine.xgo.hook.HostCompose.Companion.COMPOSER
-import com.eggfine.xgo.hook.HostCompose.Companion.FUNCTION0
-import com.eggfine.xgo.hook.HostCompose.Companion.FUNCTION1
-import com.eggfine.xgo.hook.HostCompose.Companion.MODIFIER
 import com.eggfine.xgo.navigation.NavigationBarView
 import com.eggfine.xgo.navigation.SearchTitle
 import com.eggfine.xgo.navigation.Tab
@@ -14,32 +11,38 @@ import com.eggfine.xgo.navigation.night
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.lang.ref.WeakReference
-import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Signatures below are for X 312542001 only. Never modify the shared landing state. */
+/** Install feature groups independently. Never modify X's shared landing state. */
 internal class XNavigation(
     private val module: XposedModule,
-    private val options: Navigation,
+    requested: Navigation,
     loader: ClassLoader,
+    adaptive: Boolean,
 ) {
-    private val host = HostCompose(loader)
+    private var options = requested
+    private val host = HostCompose(loader, adaptive) { event("compatibility_matched site=${it.name}") }
     private val landing = LandingActions(host::type)
-    private val state = host.type(STATE)
-    private val items = state.field("d")
-    private val accounts by lazy { state.field("a") }
-    private val avatar by lazy { state.field("b") }
-    private val communities by lazy { state.field("c") }
+    private val state by lazy { host.type(STATE) }
+    private val items by lazy { state.field("d", LinkedHashMap::class.java) }
+    private val accounts by lazy { state.field("a", Map::class.java) }
+    private val avatar by lazy { state.field("b", Integer.TYPE) }
+    private val communities by lazy { state.field("c", java.lang.Boolean.TYPE) }
     private val copy by lazy {
         state.getDeclaredConstructor(
             Map::class.java, Integer.TYPE, java.lang.Boolean.TYPE, LinkedHashMap::class.java,
         ).apply { isAccessible = true }
     }
-    private val count = host.type("com.x.main.api.landing.o1").field("a")
-    private val unread = host.type("com.x.main.api.landing.o1").field("b")
+    private val badgeClass by lazy { host.type("com.x.main.api.landing.o1") }
+    private val count by lazy { badgeClass.field("a", Integer.TYPE) }
+    private val unread by lazy { badgeClass.field("b", java.lang.Boolean.TYPE) }
+    private val tab by lazy { host.type(TAB) }
     private val explore by lazy {
-        host.type(TAB).enumConstants?.single { (it as Enum<*>).name == Navigation.SEARCH }
+        tab.enumConstants?.single { (it as Enum<*>).name == Navigation.SEARCH }
     }
+    private var bridge = false
+    private var bothLayouts = false
     private var homeFab = WeakReference<Any>(null)
     private var binding: Binding? = null
     private var onOwnProfile = false
@@ -59,66 +62,97 @@ internal class XNavigation(
         val custom: Boolean,
     )
 
-    private fun Class<*>.field(name: String) = getDeclaredField(name).apply { isAccessible = true }
+    private fun Class<*>.field(name: String, expected: Class<*>) = getDeclaredField(name).apply {
+        check(type == expected && !Modifier.isStatic(modifiers))
+        isAccessible = true
+    }
 
     fun install() {
-        val drawer = DrawerHooks(host, landing, ::install, ::report)
-        if (options.drawer.hidden.isNotEmpty()) {
-            runCatching { drawer.filter(options.drawer.hidden) }.onFailure(::report)
+        val hidden = options.drawer.hidden
+        if (hidden.isNotEmpty()) {
+            if (feature("drawer") { drawer(it).filter(hidden) }) event("drawer_installed")
+            if (DrawerItem.THEME in hidden) feature("drawer_theme") { drawer(it).hideTheme() }
+            if (DrawerItem.PREMIUM in hidden) feature("drawer_premium") { drawer(it).hidePremiumCard() }
         }
-        if (!options.needsNavigation) {
-            ready.set(true)
-            event("drawer_installed")
-            return
+        if (options.needsNavigation) installNavigation()
+        ready.set(true)
+    }
+
+    private fun drawer(register: RegisterHook) = DrawerHooks(host, landing, register, ::report)
+
+    private fun installNavigation() {
+        val root = feature("landing") { register ->
+            check(tab.isEnum && tab.getDeclaredField("HOME").isEnumConstant)
+            check(items.declaringClass == state && count.declaringClass == badgeClass && unread.declaringClass == badgeClass)
+            register(host.target(UiSite.LANDING), "landing") { chain ->
+                binding = runCatching { prepare(chain) }.onFailure(::report).getOrNull()
+                chain.proceed()
+            }
         }
-        val root = host.target(
-            MAIN, "h", 37, 0 to STATE, 13 to TAB, 15 to FUNCTION1, 16 to FUNCTION1,
-            24 to FUNCTION0, 35 to COMPOSER, 36 to "int",
-        )
-        if (options.showMe || options.customSearch) {
-            val surface = host.target(
-                MAIN, "g", 14, 8 to TAB, 9 to "com.x.main.api.landing.a1",
-                10 to "com.x.navigation.xq", 12 to COMPOSER,
-            )
-            install(surface, "surface") { chain ->
+        if (!root) return
+
+        // Classic and glass layouts have separate renderers. A missing one must not
+        // prevent the other from working or discard the independent drawer hooks.
+        val classic = feature("classic") { register ->
+            check(copy.declaringClass == state && accounts.declaringClass == state)
+            check(avatar.declaringClass == state && communities.declaringClass == state)
+            register(host.target(UiSite.CLASSIC), "classic") { bar(it, glass = false) }
+        }
+        val glass = feature("glass", ::installGlass)
+        if (!classic && !glass) return
+        bothLayouts = classic && glass
+
+        bridge = feature("android_view") { host.requireBridge() }
+        val history = options.searchDestination == SearchDestination.HISTORY
+        val surface = bridge && (options.showMe || history) && feature("surface") { register ->
+            register(host.target(UiSite.SURFACE), "surface") { chain ->
                 val screen = chain.getArg(10)
                 landing.attach(chain.getArg(9), screen)
                 onOwnProfile = landing.isProfile(screen)
                 chain.proceed()
             }
         }
-        if (options.topSearch) {
-            val logo = host.target(
-                "kotlinx.collections.immutable.a", "i", 5, 0 to "boolean", 1 to "com.x.home.tabbed.refresh.s",
-                2 to MODIFIER, 3 to COMPOSER, 4 to "int",
-            )
-            install(logo, "title") { chain ->
-                host.render(chain.getArg(3), chain.getArg(2), ::SearchTitle) { view ->
-                    (view as SearchTitle).setEntryAction(
-                        when (options.searchDestination) {
-                            SearchDestination.EXPLORE -> ::openExplore
-                            SearchDestination.HISTORY -> ::openHistory
-                            SearchDestination.DIRECT -> null
-                        },
-                    )
+        val me = surface && options.showMe && feature("me") { landing.requireProfile() }
+        if (me && options.drawer.pinned.isNotEmpty()) {
+            if (host.adaptive && options.drawer.pinned.any { it == DrawerItem.THEME || it == DrawerItem.GROK_BOT }) {
+                feature("drawer_actions") { register ->
+                    landing.requireDrawerActions()
+                    register(host.target(UiSite.DRAWER_ACTIONS), "drawerActions") { chain ->
+                        runCatching { landing.bindDrawerActions(chain.getArg(20), chain.getArg(17)) }.onFailure(::report)
+                        chain.proceed()
+                    }
                 }
-                if (renderedSearch.compareAndSet(false, true)) event("title_rendered")
-                null
             }
+            feature("profile_shortcuts") { drawer(it).addProfileMenus(options.drawer.pinned) }
         }
-        if (options.showMe && options.drawer.pinned.isNotEmpty()) {
-            runCatching { drawer.addProfileMenus(options.drawer.pinned) }.onFailure(::report)
+        val search = when (options.searchDestination) {
+            SearchDestination.EXPLORE -> true
+            SearchDestination.DIRECT -> bridge
+            SearchDestination.HISTORY -> surface && feature("history") { landing.requireHistory() }
         }
-        installRows()
-        if (options.centerPost) installPost()
-        install(root, "landing") { chain ->
-            binding = runCatching { prepare(chain) }.onFailure(::report).getOrNull()
-            // Leave X's destinations and current selection untouched. Even a hidden
-            // Explore tab must remain reachable from the home search field.
-            chain.proceed()
-        }
-        ready.set(true)
+        val title = bridge && search && options.topSearch && feature("top_search", ::installTitle)
+        val post = bridge && options.centerPost && feature("center_post", ::installPost)
+        options = options.supported(post, me, title, search)
         event("navigation_installed")
+    }
+
+    private fun installTitle(register: RegisterHook) {
+        if (options.searchDestination == SearchDestination.EXPLORE) {
+            check(tab.getDeclaredField(Navigation.SEARCH).isEnumConstant)
+        }
+        register(host.target(UiSite.TITLE), "title") { chain ->
+            host.render(chain.getArg(3), chain.getArg(2), ::SearchTitle) { view ->
+                (view as SearchTitle).setEntryAction(
+                    when (options.searchDestination) {
+                        SearchDestination.EXPLORE -> ::openExplore
+                        SearchDestination.HISTORY -> ::openHistory
+                        SearchDestination.DIRECT -> null
+                    },
+                )
+            }
+            if (renderedSearch.compareAndSet(false, true)) event("title_rendered")
+            null
+        }
     }
 
     private fun openExplore(): Boolean = runCatching {
@@ -141,49 +175,33 @@ internal class XNavigation(
         true
     }.onFailure { event("history_unavailable reason=${it.javaClass.simpleName}") }.getOrDefault(false)
 
-    private fun installRows() {
-        val classic = host.target(
-            MAIN, "b", 8, 1 to STATE, 3 to TAB, 4 to FUNCTION1, 5 to FUNCTION1, 6 to COMPOSER,
-        )
-        val glassRow = host.target(
-            GLASS, "g", 17, 1 to GLASS_SELECTION, 5 to "java.util.List", 10 to "int",
-            14 to COMPOSER, 15 to "int", 16 to "int",
-        )
-        val glassIndicator = host.target(
-            GLASS, "d", 8, 0 to "long", 2 to GLASS_SELECTION, 3 to "int",
-            4 to "int", 5 to MODIFIER, 6 to COMPOSER, 7 to "int",
-        )
-        val glassSurface = host.target(
-            GLASS, "c", 21, 6 to "java.util.List", 13 to TAB, 17 to MODIFIER, 18 to COMPOSER,
-        )
-        // Keep the host's backdrop unless the user has removed every control.
-        install(glassSurface, "glassSurface") { chain ->
+    private fun installGlass(register: RegisterHook) {
+        val surface = host.target(UiSite.GLASS)
+        val row = host.target(UiSite.GLASS_ROW)
+        val indicator = host.target(UiSite.INDICATOR)
+        register(surface, "glassSurface") { chain ->
             if (customBinding()?.tabs?.isEmpty() == true) null
             else nativeRow(chain, glass = true)
         }
-        install(classic, "classic") { bar(it, glass = false) }
-        install(glassRow, "glassRow") { bar(it, glass = true) }
-        install(glassIndicator, "glassSelection") { chain ->
+        register(row, "glassRow") { bar(it, glass = true) }
+        register(indicator, "glassSelection") { chain ->
             val model = customBinding()
             if (model != null && model.keys.size == chain.getArg(4)) null else chain.proceed()
         }
     }
 
-    private fun installPost() {
-        val home = host.target(
-            "com.x.subscriptions.k", "k", 43, 3 to FAB, 38 to MODIFIER, 39 to COMPOSER,
-        )
-        val fab = host.target(
-            "com.facebook.soloader.nativeloader.a", "a", 5, 0 to FAB, 1 to FUNCTION0,
-            2 to MODIFIER, 3 to COMPOSER,
-        )
-        install(home, "home") { chain ->
+    private fun installPost(register: RegisterHook) {
+        val home = host.target(UiSite.HOME)
+        val fab = host.target(UiSite.FAB)
+        check(home.parameterTypes[3] == fab.parameterTypes[0] && host.composePost.parameterCount == 0)
+        register(home, "home") { chain ->
             homeFab = WeakReference(chain.getArg(3))
             chain.proceed()
         }
-        install(fab, "fab") { chain ->
+        register(fab, "fab") { chain ->
             val current = homeFab.get()
-            if (current != null && current === chain.getArg(0) && customBinding() != null) null
+            // On a partial match, wait for the surviving renderer to actually run.
+            if (current != null && current === chain.getArg(0) && (bothLayouts || mounted.get()) && customBinding() != null) null
             else chain.proceed()
         }
     }
@@ -195,7 +213,7 @@ internal class XNavigation(
         val keys = linkedMapOf<String, Any>()
         for ((key, data) in all) {
             val name = (key as? Enum<*>)?.name ?: return null
-            if (data == null) return null
+            if (!tab.isInstance(key) || data == null || !badgeClass.isInstance(data)) return null
             keys[name] = key
             if (options.visible(name)) badges[name] = Tab(name, count.getInt(data), unread.getBoolean(data))
         }
@@ -238,7 +256,7 @@ internal class XNavigation(
     }
 
     private fun customBinding(): Binding? = binding?.takeIf {
-        it.custom && it.tap.get() != null && (!options.centerPost || it.post.get() != null)
+        bridge && it.custom && it.tap.get() != null && (!options.centerPost || it.post.get() != null)
     }
 
     private fun tap(id: String, view: NavigationBarView) {
@@ -279,10 +297,23 @@ internal class XNavigation(
         return null
     }
 
-    private fun install(method: Method, id: String, apply: (XposedInterface.Chain) -> Any?) {
-        module.hook(method).setId("xgo.nav.$id")
-            .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
-            .intercept { if (ready.get()) apply(it) else it.proceed() }
+    private fun feature(name: String, bind: (RegisterHook) -> Unit): Boolean {
+        val group = FeatureHooks<XposedInterface.HookHandle> { it.unhook() }
+        return runCatching {
+            group.install { record ->
+                bind { method, id, apply ->
+                    val handle = module.hook(method).setId("xgo.nav.$id")
+                        .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
+                        .intercept { if (ready.get() && group.active) apply(it) else it.proceed() }
+                    record(handle)
+                }
+            }
+        }.onSuccess {
+            event("feature_ready feature=$name")
+        }.onFailure {
+            val reason = if (it is NoUiMatch) "${it.reason} site=${it.site}" else it.javaClass.simpleName
+            event("feature_skipped feature=$name reason=$reason")
+        }.isSuccess
     }
 
     private fun event(value: String) {
@@ -294,11 +325,7 @@ internal class XNavigation(
     }
 
     private companion object {
-        const val MAIN = "com.x.main.e0"
-        const val GLASS = "com.x.ui.common.glass.c"
-        const val GLASS_SELECTION = "com.x.ui.common.glass.t0"
         const val STATE = "com.x.main.api.landing.z0"
         const val TAB = "com.x.navigation.ve"
-        const val FAB = "com.x.composer.fab.p"
     }
 }
