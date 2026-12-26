@@ -100,11 +100,16 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
     private var id = 0L
     private var photos = emptyList<Photo>()
     private var page = false
-    private var index = 0
-    private var offset = 0f
+    private val scroll = PhotoScroll()
+    private val index get() = scroll.index
+    private var positions: PhotoPositions? = null
+    private var loader: PostImages? = null
+    private var onFailure: (Throwable) -> Unit = {}
     private var startX = 0f
     private var startY = 0f
-    private var time = 0L
+    private var velocity: VelocityTracker? = null
+    private var interrupted = false
+    private var multiTouch = false
     private var moving = false
     private var vertical = false
     private var settle: ValueAnimator? = null
@@ -116,24 +121,36 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
-    fun bind(post: Post, loader: PostImages, immersive: Boolean, report: (Throwable) -> Unit) {
+    fun bind(post: Post, loader: PostImages, immersive: Boolean, report: (Throwable) -> Unit, positions: PhotoPositions?) {
+        this.positions = positions
+        this.loader = loader
+        onFailure = report
         if (post.id != id || post.photos != photos) {
             settle?.cancel()
-            index = 0
-            offset = 0f
+            releaseTouch()
+            val selected = positions?.read(post.id, post.photos.size) ?: 0
+            scroll.reset(post.photos.size, selected)
             id = post.id
             photos = post.photos
         }
         page = immersive
         while (childCount > photos.size) removeViewAt(childCount - 1)
-        photos.forEachIndexed { position, photo ->
+        repeat(photos.size) { position ->
             val image = getChildAt(position) as? PostImage ?: PostImage(context).also { addView(it) }
             val footer = if (!page) 0 else ((if (photos.size > 1) 30 else 16) * density).roundToInt()
             image.fitInside(page, footer)
-            image.bind(photo.url, loader, report)
         }
+        bindNeighbors()
         describe()
         invalidate()
+    }
+
+    private fun bindNeighbors() {
+        val source = loader ?: return
+        photos.forEachIndexed { i, photo ->
+            val child = getChildAt(i) as? PostImage ?: return@forEachIndexed
+            child.bind(photo.url.takeIf { abs(i - index) <= 1 }, source, onFailure)
+        }
     }
 
     private fun describe() {
@@ -153,20 +170,29 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
     }
 
     private fun place() {
-        for (i in 0 until childCount) getChildAt(i).translationX = (i - index) * width + offset
+        for (i in 0 until childCount) getChildAt(i).translationX = (i - scroll.position) * width
         invalidate()
     }
 
     private fun snap(target: Int) {
-        val next = target.coerceIn(0, childCount - 1)
-        offset += (next - index) * width
-        index = next
-        describe()
+        val previous = index
         settle?.cancel()
-        settle = ValueAnimator.ofFloat(offset, 0f).apply {
-            duration = 225
+        scroll.commit(target)
+        if (previous != index) {
+            positions?.save(id, index)
+            bindNeighbors()
+            describe()
+        }
+        val remaining = abs(scroll.position - index)
+        if (remaining < .001f || !isAttachedToWindow) {
+            scroll.animate(index.toFloat())
+            place()
+            return
+        }
+        settle = ValueAnimator.ofFloat(scroll.position, index.toFloat()).apply {
+            duration = (115 + 135 * remaining.coerceAtMost(1f)).toLong()
             interpolator = DecelerateInterpolator(1.7f)
-            addUpdateListener { offset = it.animatedValue as Float; place() }
+            addUpdateListener { scroll.animate(it.animatedValue as Float); place() }
             start()
         }
     }
@@ -190,17 +216,21 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (childCount <= 1) return super.onTouchEvent(event)
+        if (childCount <= 1 || width == 0) return super.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                releaseTouch()
+                interrupted = abs(scroll.position - index) > .01f
                 settle?.cancel()
-                time = event.eventTime
+                scroll.begin()
+                velocity = VelocityTracker.obtain().apply { addMovement(event) }
                 startX = event.x
                 startY = event.y
-                moving = false
-                vertical = false
             }
+            MotionEvent.ACTION_POINTER_DOWN -> multiTouch = true
             MotionEvent.ACTION_MOVE -> {
+                if (multiTouch || velocity == null) return true
+                velocity?.addMovement(event)
                 val dx = event.x - startX
                 val dy = event.y - startY
                 if (!moving && !vertical && max(abs(dx), abs(dy)) > slop) {
@@ -209,27 +239,54 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
                     if (moving) parent.requestDisallowInterceptTouchEvent(true)
                 }
                 if (moving) {
-                    val edge = (index == 0 && dx > 0) || (index == childCount - 1 && dx < 0)
-                    offset = dx * if (edge) .18f else 1f
+                    scroll.drag(-dx / width)
                     place()
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val release = event.actionMasked == MotionEvent.ACTION_UP
-                val quick = event.eventTime - time < 255 && abs(offset) > slop * 2
-                val step = if (release && moving && (abs(offset) > width * .22f || quick)) -offset.sign.toInt() else 0
-                if (moving) parent.requestDisallowInterceptTouchEvent(false)
-                if (release && !moving && !vertical) performClick()
-                if (photos.isNotEmpty()) snap(index + step)
-                moving = false
+                val tracker = velocity ?: return false
+                tracker.addMovement(event)
+                tracker.computeCurrentVelocity(1000)
+                val release = !multiTouch && event.actionMasked == MotionEvent.ACTION_UP
+                val click = release && !interrupted && !moving && !vertical &&
+                    abs(event.x - startX) <= slop && abs(event.y - startY) <= slop
+                val next = scroll.destination(-tracker.xVelocity / width, !release || !moving)
+                releaseTouch()
+                snap(next)
+                if (click) performClick()
             }
         }
         return true
     }
 
+    private fun releaseTouch() {
+        if (moving) parent?.requestDisallowInterceptTouchEvent(false)
+        velocity?.recycle()
+        velocity = null
+        moving = false
+        vertical = false
+        multiTouch = false
+    }
+
     override fun onDetachedFromWindow() {
+        releaseTouch()
         settle?.cancel()
+        scroll.animate(index.toFloat())
+        place()
         super.onDetachedFromWindow()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus || photos.size < 2 || moving) return
+        val restored = positions?.read(id, photos.size) ?: return
+        if (restored != index) {
+            settle?.cancel()
+            scroll.reset(photos.size, restored)
+            bindNeighbors()
+            describe()
+            place()
+        }
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -243,19 +300,29 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
             ink.shader = null
         }
         if (childCount <= 1) return
-        ink.color = 0x80000000.toInt()
-        val x = width - 27 * density
+        val dots = page && childCount <= 8
+        val x = when {
+            dots -> width / 2f + (childCount * 5 + 5) * density
+            page -> width / 2f
+            else -> width - 27 * density
+        }
         val y = if (page) height - 15 * density else 19 * density
-        canvas.drawRoundRect(x - 18 * density, y - 10 * density, x + 18 * density, y + 10 * density,
-            10 * density, 10 * density, ink)
+        if (!page) {
+            ink.color = 0x80000000.toInt()
+            canvas.drawRoundRect(x - 18 * density, y - 10 * density, x + 18 * density, y + 10 * density,
+                10 * density, 10 * density, ink)
+        }
         ink.textAlign = Paint.Align.CENTER
         ink.textSize = 11 * density
-        ink.color = Color.WHITE
-        canvas.drawText("${index + 1}/$childCount", x, y - (ink.ascent() + ink.descent()) / 2, ink)
-        if (page) repeat(childCount) { i ->
-            val dx = width / 2f + (i - (childCount - 1) / 2f) * 10 * density
-            ink.color = if (i == index) Color.WHITE else 0x66ffffff
-            canvas.drawCircle(dx, height - 15 * density, density * 2.3f, ink)
+        ink.color = if (page) 0xccffffff.toInt() else Color.WHITE
+        val current = scroll.position.roundToInt().coerceIn(0, childCount - 1)
+        canvas.drawText("${current + 1}/$childCount", x, y - (ink.ascent() + ink.descent()) / 2, ink)
+        if (dots) repeat(childCount) { i ->
+            val dx = width / 2f + ((i - (childCount - 1) / 2f) * 10 - 15) * density
+            val strength = (1 - abs(i - scroll.position)).coerceIn(0f, 1f)
+            ink.color = Color.WHITE
+            ink.alpha = (95 + strength * 160).roundToInt()
+            canvas.drawCircle(dx, height - 15 * density, density * (2f + strength * .65f), ink)
         }
     }
 }

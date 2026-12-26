@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -175,14 +176,21 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
     val pages = mode == FeedStyle.PAGES
     val grid = mode == FeedStyle.GRID
     val navigation = remember { PreviewNavigation() }
-    val feed = remember(pages, posts) {
-        if (pages) previewPages(posts) + posts else posts
+    val feed = remember(mode, posts) {
+        when (mode) {
+            FeedStyle.PAGES -> previewPages(posts) + posts
+            FeedStyle.READER -> previewPages(posts).subList(1, 3) + posts
+            else -> posts
+        }
     }
     val tabs = remember(nav) {
         nav.slots(listOf("HOME", Navigation.SEARCH, "GROK", "NOTIFICATIONS", "DM"))
             .map { Tab(it, if (it == "DM") 2 else 0) }
     }
     var detail by remember { mutableStateOf<Post?>(null) }
+    var photo by remember { mutableStateOf<Post?>(null) }
+    val positions = remember { PhotoPositions() }
+    val reactions = remember { mutableStateMapOf<Long, Post>() }
     Dialog(onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val bg = if (pages) Color.Black else Shadow.colors.canvas
@@ -217,9 +225,10 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
                     Row(size, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         repeat(if (grid) 2 else 1) { col ->
                             val post = feed[if (grid) (2*i + col + 1) % feed.size else i]
-                            SampleView(post, mode, dark, Modifier.weight(1f).then(
+                            SampleView(reactions[post.id] ?: post, mode, dark, Modifier.weight(1f).then(
                                 if (pages) Modifier.fillMaxHeight() else Modifier
-                            ), if (pages) navigation else null) { detail = it }
+                            ), if (pages) navigation else null, positions,
+                                react = { reactions[it.id] = it }, enlarge = { photo = it }) { detail = it }
                         }
                     }
                 }
@@ -231,14 +240,32 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
             }
         }
     }
+    photo?.let { post ->
+        Dialog(onDismissRequest = { photo = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            Box(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
+                AndroidView(factory = { PostPhotos(it) }, modifier = Modifier.fillMaxSize()) {
+                    it.bind(post, PreviewPictures, true, {}, positions)
+                    it.onPhoto = { photo = null }
+                }
+                ShadowTheme(dark = true) {
+                    Box(Modifier.align(Alignment.TopStart).padding(12.dp)) {
+                        GlyphButton(Glyph.BACK, R.string.back_to_features) { photo = null }
+                    }
+                }
+            }
+        }
+    }
     detail?.let { post ->
         Dialog(onDismissRequest = { detail = null }) {
-            ShadowSurface {
-                Column(Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ShadowText("@${post.author}", style = Shadow.type.body)
-                    ShadowText(post.text, style = Shadow.type.body)
-                    ShadowChip(stringResource(R.string.cancel_action)) { detail = null }
+            ShadowTheme(dark = pages || dark) {
+                ShadowSurface {
+                    Column(Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ShadowText(post.author, style = Shadow.type.body, color = Shadow.colors.muted)
+                        ShadowText(post.text, style = Shadow.type.body)
+                        ShadowChip(Label.CLOSE_PREVIEW.text(language)) { detail = null }
+                    }
                 }
             }
         }
@@ -247,8 +274,9 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
 
 @Composable
 private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Modifier,
-                       navigation: FeedNavigation? = null, open: (Post) -> Unit) {
-    var sample by remember(post) { mutableStateOf(post) }
+                       navigation: FeedNavigation? = null, positions: PhotoPositions? = null,
+                       react: (Post) -> Unit = {}, enlarge: (Post) -> Unit = {}, open: (Post) -> Unit) {
+    val sample = post
     Box(modifier, propagateMinConstraints = false) {
         if (post.videoAspect != null) AndroidView(factory = { PreviewClip(it) }, modifier = Modifier.matchParentSize())
         if (post.details.attachment == Attachment.CARD) SampleCard { open(post) }
@@ -261,13 +289,15 @@ private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Mod
                     if (action in listOf(Action.LIKE, Action.BOOKMARK, Action.REPOST) && counter != null) {
                         val changed = counter.copy(active = !counter.active,
                             value = counter.value?.plus(if (counter.active) -1 else 1))
-                        sample = sample.copy(counters = sample.counters + (action to changed))
+                        react(sample.copy(counters = sample.counters + (action to changed)))
+                    } else if (action == Action.PHOTO) {
+                        enlarge(sample)
                     } else if (action == Action.QUOTE) {
                         sample.details.quotes.getOrNull(index)?.let { ref ->
                             open(sample.copy(id = ref.id, author = ref.author, text = ref.text))
                         }
                     } else open(sample)
-                }, hasNavigation = navigation != null)
+                }, hasNavigation = navigation != null, positions = positions)
             },
         )
         if (navigation != null) {
@@ -293,7 +323,7 @@ private fun SampleCard(open: () -> Unit) {
                     scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
                     setImageDrawable(PreviewPictures.scene(3))
                 }
-            }, modifier = Modifier.weight(1f).fillMaxWidth())
+            }, modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds())
             Row(Modifier.fillMaxWidth().height(49.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 ShadowText(Label.LEARN_MORE.text(language), color = Color.White,

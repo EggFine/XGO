@@ -115,8 +115,11 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
             if (call.method != item || !key.isInstance(call.args[0])) return@BooleanArray false
             // X also gives real posts specialized recycling types. Check the
             // original model before applying a page instead of guessing by key.
-            if (style == FeedStyle.PAGES) renderer.isPostContent(call.args[2], itemClass)
-            else (call.args[1] === itemClass || standard.isInstance(call.args[1])) && renderer.isPostContent(call.args[2])
+            runCatching {
+                if (style == FeedStyle.PAGES) renderer.isPostContent(call.args[2], itemClass)
+                else (call.args[1] === itemClass || standard.isInstance(call.args[1])) &&
+                    renderer.isPostContent(call.args[2])
+            }.onFailure(report).getOrDefault(false)
         }
         if (!posts.any { it }) return events
         val slots = style.plan(posts)

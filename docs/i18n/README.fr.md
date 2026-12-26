@@ -27,7 +27,7 @@ XGO est un module LSPosed pour personnaliser X (Twitter) sur Android. Personnali
 
 ## Fonctions
 
-- **Fil d’accueil** Deux colonnes, cartes de lecture ou un post par écran. Balayez les posts et les photos. La flèche en haut à gauche contrôle la barre du haut. Dans Pour vous et Abonnements, la barre noire reste en bas. Le fil accepte vidéos, citations, articles et cartes. X gère les avertissements et les actions spécifiques.
+- **Fil d’accueil** Deux colonnes, cartes de lecture ou un post par écran. En mode immersif, balayez verticalement pour les posts et horizontalement pour les photos. La flèche en haut à gauche contrôle l’en-tête. Sur les vidéos, le bouton en haut à droite masque ou affiche la légende et les actions. La barre noire reste en bas. Si X affiche une traduction, vous pouvez revenir à l’original.
 - **Barre du bas** Affichez ou masquez séparément Accueil, Recherche, Grok, Notifications, Messages, Communautés et Spaces. Placez le bouton de publication au centre sans changer l’ordre des autres onglets.
 - **Menu latéral** Choisissez les entrées une par une ou appuyez sur **Essentiels** pour ne garder que les plus courantes. Vous pouvez aussi tout afficher ou tout masquer.
 - **Moi** Ajoutez un dernier onglet qui ouvre votre profil. Placez des raccourcis sous vos informations personnelles, y compris vers les entrées masquées dans le menu latéral.

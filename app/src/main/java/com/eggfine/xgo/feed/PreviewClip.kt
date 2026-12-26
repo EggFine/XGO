@@ -54,9 +54,9 @@ internal class PreviewClip(context: Context) : View(context) {
         scene.phase = progress
         scene.draw(canvas)
         paint.color = 0xb0ffffff.toInt()
-        paint.textAlign = Paint.Align.RIGHT
+        paint.textAlign = Paint.Align.LEFT
         paint.textSize = density * 12
-        canvas.drawText(name, width - 16 * density, 31 * density, paint)
+        canvas.drawText(name, 51 * density, 31 * density, paint)
         paint.color = 0x40ffffff
         val y = height - 22 * density
         val pad = 16 * density

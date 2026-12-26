@@ -142,7 +142,8 @@ internal class PostAdapter(private val host: HostCompose) {
         if (!accepts(value) || mustStayNative(value) || sponsored.get(value) != null) return null
         val user = author.get(value) ?: return null
         val attachments = mediaList(media.get(value)) ?: return null
-        val caption = copy(value, attachments.isNotEmpty())
+        val caption = extra.translated(value)?.let { displayText(it, null, null, attachments.isNotEmpty()) }
+            ?: copy(value, attachments.isNotEmpty())
         val image = attachments.firstOrNull()?.let(extra::thumbnail)?.let(::preview)
         if (caption.isBlank() && image == null) return null
         return QuotedPost(number.getLong(id.get(value)), (name.call(user) as? String).orEmpty()
@@ -151,7 +152,8 @@ internal class PostAdapter(private val host: HostCompose) {
 
     /** Only X can render gated media, interstitials and their associated disclosures. */
     @JvmOverloads
-    fun bind(value: Any, video: HostVideo? = null, immersive: Boolean = video != null): Pair<Post, PostEvents>? {
+    fun bind(value: Any, video: HostVideo? = null, immersive: Boolean = video != null,
+             reader: Boolean = false): Pair<Post, PostEvents>? {
         if (mustStayNative(value)) return null
         val promoted = sponsored.get(value) != null
         val quote = quoted.get(value)
@@ -162,7 +164,8 @@ internal class PostAdapter(private val host: HostCompose) {
             supplement.get(value) != null -> Attachment.SUPPLEMENT
             else -> null
         }
-        if (!immersive && (promoted || quote != null || thread != null || longform != null || attachment != null)) return null
+        if (!immersive && (promoted || attachment != null)) return null
+        if (!immersive && !reader && (quote != null || thread != null || longform != null)) return null
         val user = author.get(value) ?: return null
         val regularMedia = media.get(value)
         val originals = mediaList(regularMedia) ?: return null
@@ -180,7 +183,7 @@ internal class PostAdapter(private val host: HostCompose) {
         }
         val events = sink.get(value) ?: return null
         val primaryMedia = clip != null || photos.isNotEmpty()
-        val link = if (immersive && (attachment == null || primaryMedia)) extra.link(value, events) else null
+        val link = if ((immersive || reader) && (attachment == null || primaryMedia)) extra.link(value, events) else null
         // An ordinary link preview can coexist with the video as a live URL chip.
         // Keep an independent sponsor CTA, poll or unsupported card under X's control.
         if (attachment != null && primaryMedia) {
@@ -205,10 +208,14 @@ internal class PostAdapter(private val host: HostCompose) {
                 quoteActions.add(nestedPost.second)
             }
         }
-        if (attachment != null && references.isNotEmpty()) return null
-        val raw = copy(value, originals.isNotEmpty() || quote != null)
-        val copy = if (longform == null) raw else extra.article(longform, raw)
-        if (photos.isEmpty() && clip == null && copy.isBlank() && references.isEmpty() && attachment == null) return null
+        val hasMedia = originals.isNotEmpty() || quote != null
+        val raw = captionWithoutLink(copy(value, hasMedia), link?.token)
+        val translated = if (immersive && longform == null && raw.isNotBlank()) {
+            extra.translated(value)?.let { captionWithoutLink(displayText(it, null, null, hasMedia), link?.token) }
+                ?.takeIf { it.isNotEmpty() && it != raw }
+        } else null
+        val copy = if (longform == null) translated ?: raw else extra.article(longform, raw)
+        if (photos.isEmpty() && clip == null && copy.isBlank() && references.isEmpty() && attachment == null && link == null) return null
         val buttons = bar.get(value)
         val selected = mutableMapOf<Action, Any>()
         val counters = mutableMapOf<Action, Counter>()
@@ -224,14 +231,14 @@ internal class PostAdapter(private val host: HostCompose) {
             number.getLong(id.get(value)), (name.call(user) as? String).orEmpty().ifBlank { screenName },
             screenName, avatar.call(user) as? String, instant.get(value)?.let { millis.call(it) as Long } ?: 0,
             copy, more.getBoolean(value) || longform != null, photos, counters, clip,
-            PostDetails(references, link?.first, attachment, promoted, longform != null),
+            PostDetails(references, link?.label, attachment, promoted, longform != null, raw.takeIf { translated != null }),
         )
         val interactions = buttons?.let(send::get)
         val dispatch = PostEvents { kind, index, source ->
             when (kind) {
                 Action.OPEN -> host.click.call(events, open)
                 Action.QUOTE -> quoteActions.getOrNull(index)?.invoke()
-                Action.LINK -> link?.second?.invoke()
+                Action.LINK -> link?.open?.invoke()
                 Action.AUTHOR -> host.click.call(events, profileClick.newInstance(user, false, false))
                 Action.PHOTO -> originals.getOrNull(index)?.let {
                     host.click.call(events, photoClick.newInstance(it, null, false, false))

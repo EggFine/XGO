@@ -3,6 +3,7 @@ package com.eggfine.xgo.hook
 import com.eggfine.xgo.FeedStyle
 import com.eggfine.xgo.feed.FeedNavigation
 import com.eggfine.xgo.feed.NavigationHandle
+import com.eggfine.xgo.feed.PhotoPositions
 import com.eggfine.xgo.feed.PostView
 import com.eggfine.xgo.feed.attachmentHeight
 import io.github.libxposed.api.XposedInterface
@@ -41,6 +42,17 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val blockBody = lambda.getField("c")
     private val post = type("com.x.urt.ui.r1")
     private val source = if (style == FeedStyle.PAGES) post.getField("b") else null
+    // Vertical conversation modules use a different item lambda. A module
+    // carousel has neither this item/parent/key contract nor a single post.
+    private val threadSource = source?.let { model ->
+        runCatching {
+            val item = type("com.x.urt.ui.module.l")
+            check(f3.isAssignableFrom(item))
+            check(item.getField("m").type == type("com.x.models.timelines.items.d1"))
+            check(item.getField("l").type == type("com.x.urt.ui.x1"))
+            item.getField("b").also { check(it.type == model.type) }
+        }.getOrNull()
+    }
     private val gridPolicy = if (style == FeedStyle.GRID) GridPolicy(host, post) else null
     private val provided = type(runtime + "l2").getMethod("a", obj)
     private val provide = type(runtime + "i").getMethod("c", type(runtime + "m2"), f2, composer, int)
@@ -80,6 +92,7 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val item = host.target(UiSite.FEED_ITEM)
     private val adapter = PostAdapter(host)
     private val images = TimelineImages(host)
+    private val positions = PhotoPositions()
     private data class Frame(
         val width: Int, val height: Int, val dark: Boolean, val pageDp: Float, val hasNavigation: Boolean,
     )
@@ -114,13 +127,15 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
                 val c = chain.getArg(6) ?: return@intercept chain.proceed()
                 val frame = runCatching { read.call(c, marker) as? Frame }
                     .onFailure(report).getOrNull() ?: return@intercept chain.proceed()
-                val (model, events) = runCatching { adapter.bind(checkNotNull(state), video, style == FeedStyle.PAGES) }
+                val (model, events) = runCatching {
+                    adapter.bind(checkNotNull(state), video, style == FeedStyle.PAGES, style == FeedStyle.READER)
+                }
                     .onFailure(report).getOrNull() ?: return@intercept chain.proceed()
                 if (reported.compareAndSet(false, true)) log("event=post_layout style=$style")
                 fun chrome(parent: Any, mod: Any?) {
                     host.render(parent, mod, { PostView(it) }) { view ->
                         (view as PostView).bind(model, style, frame.dark, frame.height, images, events, report,
-                            frame.hasNavigation)
+                            frame.hasNavigation, positions)
                     }
                 }
                 val ratio = model.videoAspect
@@ -131,7 +146,7 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
                         checkNotNull(cards).prepare(checkNotNull(state), attachment, video)
                     }.onFailure(report).getOrNull() ?: return@intercept chain.proceed()
                     val density = frame.height / frame.pageDp
-                    val h = attachmentHeight(frame.height, density) / density
+                    val h = attachmentHeight(frame.height, density, model.details.quotes.size) / density
                     val limit = checkNotNull(heightIn)
                     val whole = limit.call(null, width.call(null, chain.getArg(3) ?: plain, 1f), frame.pageDp, frame.pageDp)
                     val region = limit.call(null, width.call(null, plain, 1f), h, h)
@@ -163,8 +178,15 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     fun isPostContent(content: Any?, expected: Class<*>? = null): Boolean {
         if (!lambda.isInstance(content)) return false
         val callback = blockBody.get(content) ?: return false
+        if (expected != null) {
+            val model = when {
+                post.isInstance(callback) -> source
+                threadSource?.declaringClass?.isInstance(callback) == true -> threadSource
+                else -> null
+            }
+            return expected.isInstance(model?.get(callback))
+        }
         if (!post.isInstance(callback)) return false
-        if (expected != null) return expected.isInstance(source?.get(callback))
         return gridPolicy?.canPair(callback) != false
     }
 

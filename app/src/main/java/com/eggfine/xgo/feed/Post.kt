@@ -22,6 +22,7 @@ internal data class PostDetails(
     val attachment: Attachment? = null,
     val sponsored: Boolean = false,
     val article: Boolean = false,
+    val originalText: String? = null,
 )
 
 internal data class Post(
@@ -39,8 +40,9 @@ internal data class Post(
 )
 
 /** Height reserved above the caption, shared with X's native card container. */
-internal fun attachmentHeight(pageHeight: Int, density: Float): Int {
-    val caption = minOf(pageHeight * .52f, 268f * density)
+internal fun attachmentHeight(pageHeight: Int, density: Float, quotes: Int = 0): Int {
+    val caption = if (quotes == 0) minOf(pageHeight * .52f, 268f * density)
+        else minOf(pageHeight * .66f, (225f + 68f * quotes) * density)
     return (pageHeight - caption).toInt().coerceAtLeast(0)
 }
 
@@ -48,6 +50,12 @@ internal fun articleText(title: String?, summary: String?, fallback: String) =
     listOfNotNull(title?.trim(), summary?.trim()).filter(String::isNotBlank)
         .distinct().joinToString("\n").ifBlank { fallback }
 
+/** A linked URL is already represented by the clickable chip. Preserve all other links. */
+internal fun captionWithoutLink(caption: String, token: String?): String {
+    if (token.isNullOrBlank() || !caption.endsWith(token)) return caption
+    val start = caption.length - token.length
+    return if (start == 0 || caption[start - 1].isWhitespace()) caption.take(start).trimEnd() else caption
+}
 
 /** A portrait clip can fill a portrait page. Don't crop landscape or very tall outliers. */
 internal fun cropVideo(aspect: Float, viewport: Float): Boolean =
@@ -63,6 +71,22 @@ internal fun interface PostImages {
 }
 
 internal data class Copy(val headline: String, val body: String)
+
+/** Favor a natural two-line pause if both halves actually fit. */
+internal inline fun balancedTitle(text: String, width: Int, measure: (String) -> Float): String {
+    if (text.length < 5 || width <= 0 || measure(text) <= width) return text
+    for (i in text.indices) {
+        if (text[i] !in "，、：。！？") continue
+        val before = text.take(i + 1)
+        val after = text.drop(i + 1).trimStart()
+        val left = measure(before)
+        val right = measure(after)
+        if (left <= width && right <= width && minOf(left, right) >= width * .36f) {
+            return "$before\n$after"
+        }
+    }
+    return text
+}
 
 // Decimal points, addresses and names such as GPT-6.3 are part of a word.
 // Do not manufacture a heading boundary in the middle of any of them.

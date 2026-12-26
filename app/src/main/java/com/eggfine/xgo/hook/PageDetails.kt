@@ -14,11 +14,39 @@ internal class PageDetails(private val host: HostCompose) {
     private val entity by lazy { type("models.text.m1") }
     private val display by lazy { entity.getField("a") }
     private val target by lazy { entity.getField("b") }
+    private val shortUrl by lazy { entity.getField("c") }
     private val linkClick by lazy { type("urt.items.post.h3").getConstructor(type("models.text.d0")) }
     private val card by lazy { state.getField("C") }
     private val wrapper by lazy { type("urt.items.post.f") }
     private val payload by lazy { wrapper.getField("a") }
     private val summaryCard by lazy { type("cards.impl.summary.h") }
+    private val translation by lazy { runCatching { Translation(host) }.getOrNull() }
+
+    /** Show only translations X has already completed and selected for this item. */
+    fun translated(post: Any): String? = translation?.read(post)
+
+    private class Translation(host: HostCompose) {
+        private val state = host.type("com.x.urt.items.post.z6").getField("w0")
+        private val show = state.type.getField("a")
+        private val result = state.type.getField("b")
+        private val done = host.type("com.x.groktranslate.p")
+        private val content = done.getField("a")
+        private val translated = host.type("com.x.groktranslate.o")
+        private val copy = translated.getField("a")
+
+        init {
+            check(show.type == java.lang.Boolean.TYPE && result.type.isAssignableFrom(done))
+            check(copy.type == String::class.java)
+        }
+
+        fun read(post: Any): String? {
+            val current = state.get(post) ?: return null
+            if (!show.getBoolean(current)) return null
+            val complete = result.get(current)?.takeIf(done::isInstance) ?: return null
+            val value = content.get(complete)?.takeIf(translated::isInstance) ?: return null
+            return (copy.get(value) as? String)?.trim()?.takeIf(String::isNotEmpty)
+        }
+    }
 
     fun isLinkPreview(post: Any): Boolean {
         val value = card.get(post)
@@ -40,7 +68,9 @@ internal class PageDetails(private val host: HostCompose) {
     }
 
     /** Pass X the original URL entity. Don't open arbitrary URLs from plain text. */
-    fun link(post: Any, receiver: Any): Pair<String, () -> Unit>? {
+    class Link(val label: String, val token: String?, val open: () -> Unit)
+
+    fun link(post: Any, receiver: Any): Link? {
         val data = entities.get(post) ?: return null
         val links = urls.get(data) as? List<*> ?: return null
         for (item in links) {
@@ -49,7 +79,7 @@ internal class PageDetails(private val host: HostCompose) {
             if (!url.startsWith("https://") && !url.startsWith("http://")) continue
             val label = (display.get(item) as? String).orEmpty().ifBlank { url.substringAfter("://") }
             val event = linkClick.newInstance(item)
-            return label to { host.click.call(receiver, event) }
+            return Link(label, shortUrl.get(item) as? String) { host.click.call(receiver, event) }
         }
         return null
     }

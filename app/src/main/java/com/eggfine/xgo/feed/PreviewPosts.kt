@@ -8,11 +8,15 @@ internal fun previewPages(posts: List<Post>): List<Post> {
         posts[2].copy(id = 100L, photos = emptyList(), videoAspect = 9f / 16f,
             details = PostDetails(link = "example.org/lake")),
         posts[0].copy(id = 101L, text = posts[0].text.substringBefore('\n'),
-            details = PostDetails(quotes = listOf(first, second))),
+            details = PostDetails(quotes = listOf(first, second), originalText =
+                if (posts[0].text.startsWith("How long")) "等一场日落，需要多少耐心？"
+                else "How long would you wait for the sunset?")),
         posts[1].copy(id = 102L, text = posts[1].text.substringBefore('\n'),
             details = PostDetails(quotes = listOf(second.copy(photo = image)))),
         posts[3].copy(id = 103L, photos = emptyList(), text = first.text,
             details = PostDetails(attachment = Attachment.CARD, sponsored = true)),
+        posts[0].copy(id = 104L,
+            details = PostDetails(quotes = listOf(first, second), link = "example.org/notes")),
     )
 }
 
@@ -36,6 +40,7 @@ internal fun previewPosts(language: String): List<Post> {
     }
     val names = if (language == "zh") listOf("小岛来信", "林山", "白昼", "山下有风")
         else listOf("Isla", "Lin", "Noa", "Yuna")
+    val handles = listOf("islandpost", "linshore", "noa", "windward")
     return List(8) { i ->
         val text = when (i % 4) {
             0 -> lines[0] + "\n" + lines[1]
@@ -49,7 +54,7 @@ internal fun previewPosts(language: String): List<Post> {
             2 -> listOf(2)
             else -> listOf(1)
         }
-        Post(i.toLong() + 1, names[i % 4], "island", ((i + 1) % 4).toString(),
+        Post(i.toLong() + 1, names[i % 4], handles[i % 4], ((i + 1) % 4).toString(),
             1782211800000L - i * 4500000, text, false, gallery.map { Photo(it.toString(), 900, 810, "") },
             mapOf(Action.LIKE to Counter(1130L - i * 137, i % 2 == 0, true),
                 Action.REPLY to Counter(106L - i * 12, false, true),

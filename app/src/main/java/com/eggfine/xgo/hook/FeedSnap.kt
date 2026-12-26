@@ -1,6 +1,7 @@
 package com.eggfine.xgo.hook
 
 import com.eggfine.xgo.pageBottomInset
+import com.eggfine.xgo.pageApproach
 import com.eggfine.xgo.pageSnapOffset
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
@@ -46,20 +47,19 @@ internal class FeedSnap(host: HostCompose) {
         cache[state]?.get()?.let { return it }
         val original = constructor.newInstance(state, start)
         val snap = hostProxy(provider) { method, args ->
-            // Skip the ballistic approach that would fly over intervening posts.
-            // The final offset is calculated by the host from its actual visible items.
-            when (method) {
-                approach -> 0f
-                target -> {
-                    val native = method.call(original, *args) as Float
-                    val layout = layoutInfo.call(state)
-                    val first = (visible.get(layout) as? List<*>)?.firstOrNull()
-                    if (measured.isInstance(first)) {
-                        pageSnapOffset(offset.getInt(first), size.getInt(first),
-                            endOffset.getInt(layout) - afterContent.getInt(layout), native)
-                    } else native
-                }
-                else -> method.call(original, *args)
+            if (method != approach && method != target) return@hostProxy method.call(original, *args)
+            val layout = layoutInfo.call(state)
+            val viewport = endOffset.getInt(layout) - afterContent.getInt(layout)
+            // Before-content padding may keep a completely scrolled-out item in the visible list.
+            val first = (visible.get(layout) as? List<*>)?.firstOrNull {
+                measured.isInstance(it) && size.getInt(it) > 0 && offset.getInt(it) + size.getInt(it) > 0
+            }
+            if (method == approach) {
+                if (first == null) 0f else pageApproach(offset.getInt(first), size.getInt(first),
+                    viewport, args[1] as Float)
+            } else {
+                val native = method.call(original, *args) as Float
+                if (first == null) native else pageSnapOffset(offset.getInt(first), size.getInt(first), viewport, native)
             }
         }
         cache[state] = WeakReference(snap)

@@ -28,6 +28,14 @@ internal fun pageBottomInset(original: Float, navigation: Float, allowance: Floa
     return maxOf(navigation, original - allowance)
 }
 
+/** Allow inertia inside a tall native post but stop before leaving its readable area. */
+internal fun pageApproach(offset: Int, height: Int, viewport: Int, distance: Float): Float {
+    if (viewport <= 0 || height <= viewport || !distance.isFinite()) return 0f
+    val remaining = height - viewport + offset
+    if (offset > 0 || remaining < 0) return 0f
+    return distance.coerceIn(offset.toFloat(), remaining.toFloat())
+}
+
 /** A post taller than the viewport has a range of valid resting positions. */
 internal fun pageSnapOffset(offset: Int, height: Int, viewport: Int, native: Float): Float {
     if (viewport <= 0 || height <= viewport || offset >= 0) return native

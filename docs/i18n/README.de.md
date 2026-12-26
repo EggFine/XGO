@@ -27,7 +27,7 @@ Mit dem LSPosed-Modul XGO kannst du X (Twitter) auf Android personalisieren. Pas
 
 ## Funktionen
 
-- **Startseiten-Feed** Zwei Spalten, Lesekarten oder ein Beitrag pro Bildschirm. Durch Beiträge und Fotos wischen. Der Pfeil oben schaltet die Kopfleiste um. Die schwarze Leiste bleibt in „Für dich“ und „Folge ich“ unten sichtbar. Videos, Zitate, Artikel und Karten werden unterstützt. X zeigt Warnungen und besondere Bedienelemente an.
+- **Startseiten-Feed** Zwei Spalten, Lesekarten oder ein Beitrag pro Bildschirm. Im Vollbild wechselst du vertikal zwischen Beiträgen und horizontal zwischen Fotos. Der Pfeil links oben schaltet die Kopfleiste um. Bei Videos blendet der Knopf rechts oben Text und Aktionen aus oder ein. Die schwarze Leiste unten bleibt sichtbar. Bei übersetzten Beiträgen kannst du zum Original wechseln.
 - **Untere Leiste** Blende Startseite, Suche, Grok, Mitteilungen, Nachrichten, Communitys und Spaces einzeln ein oder aus. Der Post-Button lässt sich mittig platzieren. Die übrigen Tabs behalten ihre Reihenfolge.
 - **Seitenleiste** Wähle einzelne Menüpunkte aus oder starte mit der Vorauswahl **Favoriten**. Du kannst auch alle Einträge auf einmal ein- oder ausblenden.
 - **Ich** Öffne dein Profil über einen zusätzlichen Tab am Ende der Leiste. Unter den Profilangaben ist Platz für Verknüpfungen, auch zu ausgeblendeten Menüpunkten.
