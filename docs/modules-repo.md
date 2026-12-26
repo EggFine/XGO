@@ -35,7 +35,7 @@ Starting with Canary 0.2.0, XGO checks features individually on other X builds a
 
 1. Install the XGO APK and enable XGO in the LSPosed manager.
 2. Select only **X** (`com.twitter.android`) in the module scope.
-3. Reopen XGO and choose your settings under **Features**. If you see **Preview only**, check your X build and framework connection. Preview changes are not saved.
+3. Reopen XGO and choose your settings under **Features**. If you see **Preview only**, check your X build and framework connection. You can save profiles locally in preview mode. Applying them changes only the preview.
 4. Force stop X and reopen it to apply your changes. If X becomes unstable, disable XGO in LSPosed and restart X.
 
 ## Updating

@@ -7,7 +7,7 @@
 
 **English** &ensp; [简体中文](docs/i18n/README.zh-Hans.md) &ensp; [日本語](docs/i18n/README.ja.md) &ensp; [한국어](docs/i18n/README.ko.md) &ensp; [Deutsch](docs/i18n/README.de.md) &ensp; [Français](docs/i18n/README.fr.md) &ensp; [العربية](docs/i18n/README.ar.md)
 
-<a href="https://github.com/EggFine/XGO/releases"><img src="docs/images/xgo.svg" alt="XGO Canary 0.1.0"></a>
+<a href="https://github.com/EggFine/XGO/releases"><img src="docs/images/xgo.svg" alt="XGO Canary 0.6.0"></a>
 <img src="docs/images/android.svg" alt="Android 13+">
 <img src="docs/images/api.svg" alt="libxposed API 102">
 <img src="docs/images/x.svg" alt="X 12.54.2-prod.01">
