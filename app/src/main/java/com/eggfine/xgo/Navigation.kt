@@ -29,6 +29,47 @@ internal enum class SearchDestination {
     }
 }
 
+internal enum class BadgeMode(val title: Label) {
+    NATIVE(Label.BADGE_DEFAULT), DOT(Label.BADGE_DOT), HIDDEN(Label.BADGE_HIDDEN),
+}
+
+/** Empty order follows the host. A custom order never creates destinations X didn't supply. */
+internal data class BarStyle(
+    val order: List<String> = emptyList(),
+    val badges: BadgeMode = BadgeMode.NATIVE,
+) {
+    val custom get() = order.isNotEmpty() || badges != BadgeMode.NATIVE
+
+    fun arranged(tabs: List<String>): List<String> {
+        if (order.isEmpty() || tabs.distinct().size != tabs.size) return tabs
+        val known = order.filter { it in tabs }.iterator()
+        // Leave unfamiliar tabs where X put them.
+        return tabs.map { if (it in order) known.next() else it }
+    }
+
+    fun move(id: String, step: Int, visible: List<String>): BarStyle {
+        val shown = visible.filter { it in sortable }
+        val from = shown.indexOf(id)
+        if (from == -1 || (step != -1 && step != 1) || from + step !in shown.indices) return this
+        val next = order.ifEmpty { sortable }.toMutableList()
+        val other = shown[from + step]
+        if (id !in next || other !in next) return this
+        java.util.Collections.swap(next, next.indexOf(id), next.indexOf(other))
+        return copy(order = next)
+    }
+
+    companion object {
+        val sortable by lazy { Navigation.hideOptions.keys.toList() + Navigation.ME }
+        fun restore(order: String?, badges: String?): BarStyle {
+            val names = order.orEmpty().split(',').filter { it in sortable }.distinct()
+            return BarStyle(
+                if (names.size < 2) emptyList() else names + (sortable - names.toSet()),
+                BadgeMode.entries.firstOrNull { it.name == badges } ?: BadgeMode.NATIVE,
+            )
+        }
+    }
+}
+
 internal data class Navigation(
     private val hidden: Set<String> = emptySet(),
     val centerPost: Boolean = false,
@@ -36,9 +77,10 @@ internal data class Navigation(
     val showMe: Boolean = false,
     val searchDestination: SearchDestination = SearchDestination.EXPLORE,
     val drawer: DrawerPreferences = DrawerPreferences(),
+    val bar: BarStyle = BarStyle(),
 ) {
     val customSearch get() = searchDestination != SearchDestination.EXPLORE
-    val needsNavigation get() = hidden.isNotEmpty() || centerPost || topSearch || showMe || customSearch
+    val needsNavigation get() = hidden.isNotEmpty() || centerPost || topSearch || showMe || customSearch || bar.custom
     val enabled get() = needsNavigation || drawer.hidden.isNotEmpty()
 
     /** Only change the effective session. The user's preferences survive a skipped hook. */
@@ -53,14 +95,15 @@ internal data class Navigation(
 
     /** X's sliding indicator expects at least two tabs and a valid selected index. */
     fun requiresOwnRow(slots: List<String>, selected: String): Boolean =
-        centerPost || showMe || (customSearch && SEARCH in slots) || slots.size < 2 || selected !in slots
+        centerPost || showMe || bar.custom || (customSearch && SEARCH in slots) || slots.size < 2 || selected !in slots
 
     /** Work on a display list only. Hidden destinations remain routable inside X. */
     fun slots(tabs: List<String>): List<String> {
         val items = tabs.filter(::visible).toMutableList()
         if (showMe) items.add(ME)
-        if (centerPost) items.add(items.size / 2, POST)
-        return items
+        val sorted = bar.arranged(items)
+        if (!centerPost) return sorted
+        return sorted.toMutableList().apply { add(size / 2, POST) }
     }
 
     companion object {
@@ -94,6 +137,7 @@ internal data class Navigation(
             options: Set<Option>,
             search: SearchDestination = SearchDestination.restore(null, Option.HIDE_TRENDS in options, Option.TOP_SEARCH in options),
             drawer: DrawerPreferences = DrawerPreferences(),
+            bar: BarStyle = BarStyle(),
         ) = Navigation(
             hidden = hideOptions.filterValues { it in options }.keys,
             centerPost = Option.CENTER_POST in options,
@@ -101,6 +145,7 @@ internal data class Navigation(
             showMe = Option.SHOW_ME in options,
             searchDestination = search,
             drawer = drawer,
+            bar = bar,
         )
     }
 }

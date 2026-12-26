@@ -43,6 +43,16 @@ internal enum class Preset(val title: Label, val hidden: Set<Hide>, val keep: Ke
 
 internal enum class FilterHit { AD, TYPE, TEXT, AUTHOR, DOMAIN }
 
+/** The UI preview and the runtime share the exact same rule priority. */
+internal enum class Decision(val reason: Label, val hit: FilterHit? = null) {
+    OFF(Label.INACTIVE), PAUSED(Label.PAUSED), CLEAR(Label.NO_MATCH), EXEMPT(Label.EXEMPT),
+    AD(Label.HIDE_PROMOTION, FilterHit.AD), AUTHOR(Label.MUTED_USERS, FilterHit.AUTHOR),
+    REPOST(Label.HIDE_REPOST, FilterHit.TYPE), QUOTE(Label.HIDE_QUOTE, FilterHit.TYPE),
+    REPLY(Label.HIDE_REPLY, FilterHit.TYPE), LINK(Label.HIDE_LINKS, FilterHit.TYPE),
+    FORMAT(Label.KEEP_FORMAT, FilterHit.TYPE), KEYWORD(Label.KEYWORDS, FilterHit.TEXT),
+    DOMAIN(Label.DOMAINS, FilterHit.DOMAIN),
+}
+
 internal data class PostFacts(
     val promoted: Boolean = false,
     val repost: Boolean = false,
@@ -77,14 +87,19 @@ internal data class FeedRule(
     // Presets only change structural filters. Keep the user's own word lists.
     fun use(preset: Preset) = copy(paused = false, hidden = preset.hidden, keep = preset.keep)
 
-    fun match(post: PostFacts): FilterHit? {
-        if (!active) return null
-        if (post.promoted && Hide.PROMOTED in hidden) return FilterHit.AD
+    fun match(post: PostFacts) = decide(post).hit
+
+    fun decide(post: PostFacts): Decision {
+        if (paused) return Decision.PAUSED
+        if (!configured) return Decision.OFF
+        if (post.promoted && Hide.PROMOTED in hidden) return Decision.AD
         val author = post.handle.removePrefix("@").lowercase(Locale.ROOT)
-        if (author.isNotEmpty() && author in words[Words.EXEMPT].orEmpty()) return null
-        if (author.isNotEmpty() && author in words[Words.AUTHORS].orEmpty()) return FilterHit.AUTHOR
-        if ((post.repost && Hide.REPOST in hidden) || (post.quote && Hide.QUOTE in hidden) ||
-            (post.reply && Hide.REPLY in hidden) || (post.hosts.isNotEmpty() && Hide.LINKS in hidden)) return FilterHit.TYPE
+        if (author.isNotEmpty() && author in words[Words.EXEMPT].orEmpty()) return Decision.EXEMPT
+        if (author.isNotEmpty() && author in words[Words.AUTHORS].orEmpty()) return Decision.AUTHOR
+        if (post.repost && Hide.REPOST in hidden) return Decision.REPOST
+        if (post.quote && Hide.QUOTE in hidden) return Decision.QUOTE
+        if (post.reply && Hide.REPLY in hidden) return Decision.REPLY
+        if (post.hosts.isNotEmpty() && Hide.LINKS in hidden) return Decision.LINK
         val accepted = when (keep) {
             Keep.ALL -> true
             Keep.MEDIA -> post.photo || post.video
@@ -92,12 +107,12 @@ internal data class FeedRule(
             Keep.VIDEO -> post.video
             Keep.TEXT -> !post.video && !post.photo && !post.other && post.text.isNotBlank()
         }
-        if (!accepted) return FilterHit.TYPE
-        if (words[Words.TEXT].orEmpty().any { post.text.contains(it, ignoreCase = true) }) return FilterHit.TEXT
+        if (!accepted) return Decision.FORMAT
+        if (words[Words.TEXT].orEmpty().any { post.text.contains(it, ignoreCase = true) }) return Decision.KEYWORD
         if (words[Words.DOMAINS].orEmpty().any { domain ->
                 post.hosts.any { it.equals(domain, true) || it.endsWith(".$domain", true) }
-            }) return FilterHit.DOMAIN
-        return null
+            }) return Decision.DOMAIN
+        return Decision.CLEAR
     }
 }
 

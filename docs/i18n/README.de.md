@@ -32,7 +32,9 @@ Mit dem LSPosed-Modul XGO kannst du X (Twitter) auf Android personalisieren. Pas
 - **Beitragsaktionen** Im Vollbild kannst du Aktionen sortieren oder ausblenden. Zähler, Antwortfeld und Profilbild sind einzeln wählbar. Häufig genutzte Seiten kannst du oben anheften.
 - **Medien speichern** Über das Downloadsymbol bei geeigneten öffentlichen Beiträgen auf der Startseite kannst du einzelne Bilder, ganze Bildserien oder freigegebene MP4-Dateien auswählen. Android speichert sie in `Download/XGO`. Geschützte oder eingeschränkte Medien werden übersprungen.
 - **Kompatibilität** Der optionale Bericht zeigt erkannte Funktionen, Filtertreffer und Rückfälle auf die Originalansicht. Er enthält nur Status und Zähler und wird beim Beenden von X gelöscht.
-- **Untere Leiste** Blende Startseite, Suche, Grok, Mitteilungen, Nachrichten, Communitys und Spaces einzeln ein oder aus. Der Post-Button lässt sich mittig platzieren. Die übrigen Tabs behalten ihre Reihenfolge.
+- **Profile** Unter Funktionen → Profile speicherst du bis zu 12 Konfigurationen mit Filterlisten auf dem Gerät. Prüfe die Unterschiede, wähle einzelne Bereiche aus und mache den letzten Wechsel vor weiteren Änderungen rückgängig. Auch in der Vorschau kannst du Profile lokal speichern, ohne X zu ändern.
+- **Filter testen** Vergleiche beide Feeds mit Beispieltext, Konto, URL oder Beitragsart. Du siehst den Grund für jede Entscheidung. Die Eingaben bleiben nur im Arbeitsspeicher.
+- **Untere Leiste** Verfügbare Tabs wie Grok ausblenden oder neu anordnen und den Post-Button mittig platzieren. Ungelesenes wie in X, als Punkt oder gar nicht anzeigen.
 - **Seitenleiste** Wähle einzelne Menüpunkte aus oder starte mit der Vorauswahl **Favoriten**. Du kannst auch alle Einträge auf einmal ein- oder ausblenden.
 - **Ich** Öffne dein Profil über einen zusätzlichen Tab am Ende der Leiste. Unter den Profilangaben ist Platz für Verknüpfungen, auch zu ausgeblendeten Menüpunkten.
 - **Suche** Lass die Suche in der unteren Leiste oder verschiebe sie an den oberen Rand der Startseite. Lege fest, was sich beim Antippen öffnet.

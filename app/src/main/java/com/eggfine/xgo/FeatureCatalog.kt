@@ -13,7 +13,8 @@ internal enum class Section(val title: Label) {
     FILTERS(Label.FILTERS),
     ACTIONS(Label.ACTIONS),
     MEDIA(Label.MEDIA),
-    DIAGNOSTICS(Label.DIAGNOSTICS);
+    DIAGNOSTICS(Label.DIAGNOSTICS),
+    PROFILES(Label.PROFILES);
 
     fun label(language: String) = title.text(language)
 }
@@ -31,6 +32,8 @@ internal data class Setting(
     val lane: Lane? = null,
     val value: String? = null,
     val aliases: String = "",
+    val linkOnly: Boolean = false,
+    val valueLabel: Label? = null,
 ) {
     fun label(language: String) = title.text(language)
     fun matches(query: String): Boolean = query.trim().split(' ').all { word ->
@@ -70,6 +73,17 @@ internal fun ModuleSettings.catalog(): List<Setting> {
             add(Setting(page, option.key, title, set xor inverted, set, { show -> config.toggle(option, show xor inverted) }))
         }
 
+        add(Setting(Section.PROFILES, "profiles", Label.PROFILES, false, false, { config },
+            aliases = "存档 方案 切换 保存 配置 profile " + Starter.entries.joinToString(" ") { it.title.searchTerms },
+            linkOnly = true))
+        add(Setting(Section.FILTERS, "trial", Label.TEST_RULES, false, false, { config },
+            aliases = "试算 测试 为什么 隐藏 原因 preview", linkOnly = true))
+        add(Setting(Section.BAR, "tab_order", Label.TAB_ORDER, bar.order.isNotEmpty(), bar.order.isNotEmpty(),
+            { config.copy(bar = bar.copy(order = emptyList())) }, aliases = "底栏顺序 排序 重排 reorder",
+            valueLabel = if (bar.order.isEmpty()) Label.BADGE_DEFAULT else Label.CUSTOM))
+        add(Setting(Section.BAR, "badges", Label.BADGES, bar.badges != BadgeMode.NATIVE, bar.badges != BadgeMode.NATIVE,
+            { config.copy(bar = bar.copy(badges = BadgeMode.NATIVE)) }, aliases = "小红点 通知角标 圆点 unread dots",
+            valueLabel = bar.badges.title))
         entry(Section.BAR, Option.CENTER_POST, Label.CENTER)
         for ((id, option) in Navigation.hideOptions) {
             entry(Section.BAR, option, requireNotNull(Navigation.tabLabel(id)), inverted = true)
@@ -152,7 +166,7 @@ internal fun ModuleSettings.catalog(): List<Setting> {
 }
 
 internal fun ModuleSettings.resetPage(section: Section, lane: Lane? = null): ModuleSettings = when (section) {
-    Section.BAR -> copy(options = options - Navigation.hideOptions.values.toSet() - Option.CENTER_POST)
+    Section.BAR -> copy(options = options - Navigation.hideOptions.values.toSet() - Option.CENTER_POST, bar = BarStyle())
     Section.DRAWER -> copy(drawer = drawer.copy(hidden = emptySet()))
     Section.SEARCH -> toggle(Option.TOP_SEARCH, false).copy(search = SearchDestination.EXPLORE)
     Section.ME -> toggle(Option.SHOW_ME, false).copy(drawer = drawer.copy(pinned = emptySet()))
@@ -162,5 +176,5 @@ internal fun ModuleSettings.resetPage(section: Section, lane: Lane? = null): Mod
     Section.ACTIONS -> copy(controls = ReaderControls())
     Section.DIAGNOSTICS -> copy(diagnostics = false)
     Section.CHANGES -> ModuleSettings(options = options.intersect(setOf(Option.TIMING)))
-    Section.HUB -> this
+    Section.HUB, Section.PROFILES -> this
 }

@@ -32,7 +32,9 @@ XGO est un module LSPosed pour personnaliser X (Twitter) sur Android. Personnali
 - **Actions des posts** En plein écran, réorganisez ou masquez les actions. Réglez séparément les compteurs, le champ de réponse et l’avatar. Épinglez vos pages de réglages favorites en haut.
 - **Enregistrer les médias** Sur les posts publics éligibles de l’accueil, touchez l’icône de téléchargement pour choisir une photo, toutes les photos ou un MP4 autorisé. Android les enregistre dans `Download/XGO`. Les médias protégés ou restreints sont exclus.
 - **Compatibilité** Le rapport facultatif affiche les fonctions reconnues, les filtres appliqués et les retours à l’affichage d’origine. Il ne contient que des états et des compteurs, effacés quand le processus de X se termine.
-- **Barre du bas** Affichez ou masquez séparément Accueil, Recherche, Grok, Notifications, Messages, Communautés et Spaces. Placez le bouton de publication au centre sans changer l’ordre des autres onglets.
+- **Profils** Dans Fonctionnalités → Profils, enregistrez jusqu’à 12 configurations avec leurs listes sur cet appareil. Vérifiez les différences, appliquez les catégories de votre choix et annulez le dernier changement avant toute autre modification. En mode aperçu, vous pouvez enregistrer un profil local sans modifier X.
+- **Tester les filtres** Comparez les deux fils avec un texte, un compte, une URL ou un type de post et voyez pourquoi le post est affiché ou masqué. Les saisies restent en mémoire.
+- **Barre du bas** Masquez ou réorganisez les onglets disponibles, y compris Grok. Centrez le bouton de publication. Conservez les pastilles de X, affichez un point ou masquez les pastilles.
 - **Menu latéral** Choisissez les entrées une par une ou appuyez sur **Essentiels** pour ne garder que les plus courantes. Vous pouvez aussi tout afficher ou tout masquer.
 - **Moi** Ajoutez un dernier onglet qui ouvre votre profil. Placez des raccourcis sous vos informations personnelles, y compris vers les entrées masquées dans le menu latéral.
 - **Recherche** Gardez la recherche dans la barre du bas ou déplacez-la en haut de l’accueil. Choisissez ensuite ce qui s’ouvre au toucher.

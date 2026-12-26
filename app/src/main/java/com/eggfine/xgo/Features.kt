@@ -43,6 +43,7 @@ internal fun Features(
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     var fromChanges by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    var switch by remember(live == null) { mutableStateOf<ProfileChange?>(null) }
     val note = when {
         live == null -> R.string.bar_preview_note
         mode == XTarget.Mode.AUTOMATIC -> R.string.auto_compatibility
@@ -63,6 +64,7 @@ internal fun Features(
     }
     fun apply(next: ModuleSettings) {
         if (settings == next) return
+        if (page != Section.PROFILES) switch = null
         if (live == null) preview = next else onSettings(next)
     }
 
@@ -75,7 +77,9 @@ internal fun Features(
                     .padding(horizontal = ShadowDimensions.pageInset).padding(top = 6.dp, bottom = clearance),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                ShadowPageHeader(current.label(language))
+                ShadowPageHeader(current.label(language)) {
+                    ShadowChip(Label.PROFILES.text(language), emphasized = true) { open(Section.PROFILES) }
+                }
                 ShadowSearchField(search, stringResource(R.string.find_setting), stringResource(R.string.clear_query))
                 if (query.isNotBlank()) {
                     val found = rows.filter { it.matches(query) }
@@ -92,6 +96,8 @@ internal fun Features(
             DetailPage(
                 current, snapshot, rows.filter { if (current == Section.CHANGES) it.changed else it.page == current },
                 settings, language, target, note, clearance,
+                profileChange = switch,
+                onProfileChange = { switch = it },
                 pinned = current in pinned,
                 onPin = {
                     pinned = if (current in pinned) pinned - current else pinned + current
@@ -113,10 +119,12 @@ internal fun SettingLinks(rows: List<Setting>, language: String, onOpen: (Settin
             onClick = { onOpen(row) },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (row.value != null) {
+                if (row.valueLabel != null) {
+                    ShadowText(row.valueLabel.text(language), style = Shadow.type.label, color = Shadow.colors.muted)
+                } else if (row.value != null) {
                     val label = if (row.id.endsWith("_format")) Label.valueOf(row.value).text(language) else row.value
                     ShadowText(label, style = Shadow.type.label, color = Shadow.colors.muted)
-                } else if ((row.destination == null && row.feed == null) || row.checked) {
+                } else if (!row.linkOnly && ((row.destination == null && row.feed == null) || row.checked)) {
                     val flag = if (row.checked) R.string.flag_on else R.string.flag_off
                     ShadowText(stringResource(flag), style = Shadow.type.label, color = Shadow.colors.muted)
                 }

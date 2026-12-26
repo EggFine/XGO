@@ -19,6 +19,11 @@ class SettingsStorageTest {
 
     private val editor = proxy<SharedPreferences.Editor> { instance, method, args ->
         when (method) {
+            "clear" -> {
+                pending.clear()
+                values.clear()
+                instance
+            }
             "putBoolean", "putString" -> {
                 pending[args[0] as String] = requireNotNull(args[1])
                 instance
@@ -47,12 +52,14 @@ class SettingsStorageTest {
         val old = ModuleSettings.read(preferences)
         assertTrue(Option.CENTER_POST in old.options)
         assertFalse(old.filters.active || old.downloads.enabled || old.diagnostics)
+        assertEquals(BarStyle(), old.bar)
         val updated = old.copy(
             filters = FeedFilters(FeedRule().use(Preset.ORIGINALS).edit(Words.TEXT, "Hello"),
                 FeedRule(keep = Keep.PHOTOS, paused = true).edit(Words.EXEMPT, "@Guest")),
             downloads = DownloadOptions(true, true, true, true),
             controls = ReaderControls(hideCounts = true).move(com.eggfine.xgo.feed.Action.SHARE, -1),
             diagnostics = true,
+            bar = BarStyle.restore("DM,HOME", BadgeMode.DOT.name),
         )
         assertTrue(updated.writeTo(preferences))
         assertEquals(1, writes)
@@ -65,6 +72,31 @@ class SettingsStorageTest {
         assertEquals(updated.copy(controls = ReaderControls()), updated.resetPage(Section.ACTIONS))
         assertEquals(updated.copy(diagnostics = false), updated.resetPage(Section.DIAGNOSTICS))
         assertEquals(ModuleSettings(), updated.resetPage(Section.CHANGES))
+    }
+
+    @Test fun localProfilesAreIndependentAndDoNotCaptureDiagnostics() {
+        val slots = List(ProfileStore.LIMIT) { SettingsStorageTest() }
+        val profiles = ProfileStore { slots[it].preferences }
+        val a = ModuleSettings(options = setOf(Option.HIDE_GROK, Option.TIMING), diagnostics = true,
+            feed = FeedStyle.GRID, bar = BarStyle.restore("DM,HOME", "HIDDEN"),
+            filters = FeedFilters(forYou = FeedRule().edit(Words.TEXT, "Offer")))
+        assertTrue(profiles.load().isEmpty())
+        assertTrue(profiles.save(0, " Work ", a))
+        assertEquals(1, slots[0].writes)
+        val stored = profiles.load().single()
+        assertEquals("Work", stored.name)
+        assertEquals(a.copy(options = setOf(Option.HIDE_GROK), diagnostics = false), stored.settings)
+        assertFalse(profiles.save(1, "work", a))
+        assertFalse(profiles.save(1, "", a))
+        assertFalse(profiles.save(1, "a".repeat(33), a))
+        assertFalse(profiles.save(ProfileStore.LIMIT, "a", a))
+        assertTrue(profiles.save(2, "Other", ModuleSettings()))
+        assertTrue(profiles.save(0, "Reading", a.copy(feed = FeedStyle.READER)))
+        assertEquals(listOf("Reading", "Other"), profiles.load().map { it.name })
+        assertTrue(profiles.remove(0))
+        assertTrue(slots[0].values.isEmpty())
+        assertEquals(ModuleSettings(), profiles.load().single().settings)
+        assertTrue(values.isEmpty())
     }
 
     @Test fun batchUpdatePersistsBothMenusInOneCommit() {

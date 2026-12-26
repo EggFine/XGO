@@ -24,7 +24,7 @@ import com.eggfine.xgo.feed.PostControl
 import com.eggfine.xgo.feed.previewPosts
 
 @Composable
-private fun Hint(label: Label, language: String) {
+internal fun Hint(label: Label, language: String) {
     ShadowText(label.text(language), Modifier.padding(horizontal = 6.dp),
         color = Shadow.colors.muted, style = Shadow.type.caption)
 }
@@ -75,6 +75,7 @@ internal fun FilterPanel(config: ModuleSettings, lane: Lane, selectLane: (Lane) 
                          update: (ModuleSettings) -> Unit) {
     var editing by rememberSaveable(lane) { mutableStateOf<Words?>(null) }
     var copying by remember { mutableStateOf(false) }
+    var testing by rememberSaveable(target) { mutableStateOf(target == "trial") }
     val rule = config.filters[lane]
     val other = if (lane == Lane.FOR_YOU) Lane.FOLLOWING else Lane.FOR_YOU
     fun change(next: FeedRule) = update(config.copy(filters = config.filters.set(lane, next)))
@@ -102,6 +103,12 @@ internal fun FilterPanel(config: ModuleSettings, lane: Lane, selectLane: (Lane) 
         ShadowDivider()
         ShadowSwitchRow(Label.PAUSE.text(language), rule.paused, { change(rule.copy(paused = it)) },
             modifier = Modifier.highlight(target == "${lane.name}_pause"), enabled = rule.configured || rule.paused)
+    }
+    ShadowSurface {
+        ShadowRow(Label.TEST_RULES.text(language), Modifier.highlight(target == "trial"),
+            leading = { GlyphIcon(Glyph.SCOPE) }, onClick = { testing = true }) {
+            GlyphIcon(Glyph.NEXT, muted = true)
+        }
     }
     Hint(Label.FILTER_GUIDE, language)
     ShadowSection(Label.SKIP_TYPES.text(language)) {
@@ -139,6 +146,7 @@ internal fun FilterPanel(config: ModuleSettings, lane: Lane, selectLane: (Lane) 
             editing = null
         }
     }
+    if (testing) FilterTrial(config.filters, language) { testing = false }
     if (copying) ShadowConfirmation(
         title = Label.COPY_CONFIRM.text(language),
         confirmLabel = Label.COPY.text(language), cancelLabel = stringResource(R.string.cancel_action),
@@ -178,14 +186,8 @@ internal fun ActionPanel(config: ModuleSettings, rows: List<Setting>, language: 
                 val row = rows.first { it.id == action.name }
                 ShadowRow(row.label(language), Modifier.highlight(target == row.id)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        for (step in listOf(-1, 1)) {
-                            if (index + step in controls.order.indices) {
-                                val direction = if (step == -1) Label.UP else Label.DOWN
-                                ShadowIconButton("${direction.text(language)} ${row.label(language)}",
-                                    { update(config.copy(controls = controls.move(action, step))) }) {
-                                    GlyphIcon(if (step == -1) Glyph.UP else Glyph.DOWN, muted = true, size = 16.dp)
-                                }
-                            } else Spacer(Modifier.size(48.dp))
+                        MoveButtons(row.label(language), index, controls.order.size, language) { step ->
+                            update(config.copy(controls = controls.move(action, step)))
                         }
                         ShadowSwitch(row.checked, { update(row.update(it)) })
                     }

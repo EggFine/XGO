@@ -66,8 +66,9 @@ internal data class ModuleSettings(
     val controls: ReaderControls = ReaderControls(),
     val downloads: DownloadOptions = DownloadOptions(),
     val diagnostics: Boolean = false,
+    val bar: BarStyle = BarStyle(),
 ) {
-    val navigation get() = Navigation.from(options, search, drawer)
+    val navigation get() = Navigation.from(options, search, drawer, bar)
     fun toggle(key: Option, checked: Boolean) = copy(options = options.with(key, checked))
     fun withShortcuts(pins: Set<DrawerItem>) = copy(
         options = if (pins.isNotEmpty()) options + Option.SHOW_ME else options,
@@ -76,8 +77,9 @@ internal data class ModuleSettings(
 
     // Keep the result of a single remote commit, including bulk changes.
     @SuppressLint("UseKtx")
-    fun writeTo(prefs: SharedPreferences): Boolean {
-        val writer = prefs.edit()
+    fun writeTo(prefs: SharedPreferences): Boolean = prefs.edit().also(::stage).commit()
+
+    fun stage(writer: SharedPreferences.Editor) {
         for (option in Option.entries) {
             if (option != Option.HIDE_TRENDS) writer.putBoolean(option.key, option in options)
         }
@@ -89,9 +91,10 @@ internal data class ModuleSettings(
         writer.putString(CONTROLS, controls.encode())
         writer.putString(DOWNLOADS, downloads.encode())
         writer.putBoolean(REPORT, diagnostics)
+        writer.putString(BAR_ORDER, bar.order.joinToString(","))
+        writer.putString(BADGES, bar.badges.name)
         writer.putString(DRAWER_HIDDEN, drawer.hidden.joinToString(",") { it.name })
         writer.putString(PROFILE_ITEMS, drawer.pinned.joinToString(",") { it.name })
-        return writer.commit()
     }
 
     companion object {
@@ -100,6 +103,8 @@ internal data class ModuleSettings(
         private const val CONTROLS = "reading_controls"
         private const val DOWNLOADS = "media_downloads"
         private const val REPORT = "compatibility_counters"
+        private const val BAR_ORDER = "navigation_order"
+        private const val BADGES = "navigation_badges"
         private const val DRAWER_HIDDEN = "drawer_hidden"
         private const val PROFILE_ITEMS = "profile_items"
 
@@ -124,6 +129,7 @@ internal data class ModuleSettings(
                 ReaderControls.decode(prefs.getString(CONTROLS, null)),
                 DownloadOptions.decode(prefs.getString(DOWNLOADS, null)),
                 prefs.getBoolean(REPORT, false),
+                BarStyle.restore(prefs.getString(BAR_ORDER, null), prefs.getString(BADGES, null)),
             )
         }
     }

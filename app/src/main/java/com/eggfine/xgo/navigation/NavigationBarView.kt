@@ -10,12 +10,19 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
 import android.widget.FrameLayout
+import com.eggfine.xgo.BadgeMode
 import com.eggfine.xgo.Navigation
 import com.eggfine.xgo.slotCenters
 import kotlin.math.roundToInt
 
 /** Only platform views cross the host's class loader boundary. */
-internal data class Tab(val id: String, val count: Int = 0, val unread: Boolean = false)
+internal data class Tab(val id: String, val count: Int = 0, val unread: Boolean = false) {
+    fun styled(mode: BadgeMode) = when (mode) {
+        BadgeMode.NATIVE -> this
+        BadgeMode.DOT -> Tab(id, unread = unread || count > 0)
+        BadgeMode.HIDDEN -> Tab(id)
+    }
+}
 
 internal fun Context.dp(value: Float) = (resources.displayMetrics.density * value).roundToInt()
 

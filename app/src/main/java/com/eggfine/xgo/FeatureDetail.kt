@@ -15,16 +15,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.eggfine.shadow.ui.*
-import com.eggfine.xgo.navigation.NavigationBarView
-import com.eggfine.xgo.navigation.Tab
 import kotlinx.coroutines.delay
 
 @Composable
@@ -37,6 +33,8 @@ internal fun DetailPage(
     target: String?,
     note: Int,
     clearance: Dp,
+    profileChange: ProfileChange?,
+    onProfileChange: (ProfileChange?) -> Unit,
     pinned: Boolean,
     onPin: () -> Unit,
     onBack: () -> Unit,
@@ -89,7 +87,7 @@ internal fun DetailPage(
                 modifier = Modifier.padding(vertical = 5.dp),
                 navigation = { GlyphButton(Glyph.BACK, R.string.back_to_features, onBack) },
             ) {
-                PinControl(pinned, language, onPin)
+                if (page != Section.PROFILES) PinControl(pinned, language, onPin)
                 if (rows.any { it.changed && (!filters || it.lane == lane) }) {
                     if (compact) GlyphButton(Glyph.RESET, R.string.restore) { confirm = true }
                     else ShadowChip(reset, emphasized = true) { confirm = true }
@@ -113,7 +111,10 @@ internal fun DetailPage(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (note != R.string.apply_note) Caption(note)
+            if (note != R.string.apply_note) {
+                if (page == Section.PROFILES && note == R.string.bar_preview_note) Hint(Label.PROFILE_PREVIEW, language)
+                else Caption(note)
+            }
             when (page) {
                 Section.FEED -> {
                     FeedPreview(settings.feed, nav, note == R.string.bar_preview_note, settings.controls)
@@ -139,10 +140,13 @@ internal fun DetailPage(
                 Section.ACTIONS -> ActionPanel(settings, rows, language, target, onChange)
                 Section.MEDIA -> MediaPanel(settings, rows, language, target, onChange)
                 Section.DIAGNOSTICS -> DiagnosticsPanel(snapshot, settings, language, onChange)
+                Section.PROFILES -> ProfilePanel(settings, profileChange, onProfileChange, language, onChange)
                 Section.BAR -> {
                     ShadowSection(stringResource(R.string.bar_preview)) { NavigationPreview(nav) }
+                    BarOptions(settings, language, target, onChange)
                     ShadowSection(stringResource(R.string.bar_title)) {
-                        rows.filterNot { it.id == Option.CENTER_POST.key }.forEachIndexed { i, row ->
+                        val tabs = Navigation.hideOptions.values.mapTo(mutableSetOf(), Option::key)
+                        rows.filter { it.id in tabs }.forEachIndexed { i, row ->
                             if (i > 0) ShadowDivider()
                             choice(row)
                         }
@@ -267,8 +271,6 @@ internal fun Modifier.highlight(active: Boolean): Modifier {
 @Composable
 private fun NavigationPreview(options: Navigation) {
     val colors = Shadow.colors
-    val dark = colors.surface.luminance() < .4f
-    val items = options.slots(Navigation.hideOptions.keys.toList()).map { Tab(it) }
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(42.dp),
@@ -312,16 +314,6 @@ private fun NavigationPreview(options: Navigation) {
                 }
             }
         }
-        if (items.isEmpty()) {
-            Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
-                Caption(R.string.bar_empty)
-            }
-        } else {
-            AndroidView(
-                factory = ::NavigationBarView,
-                modifier = Modifier.fillMaxWidth().height(52.dp).shadowInset(26.dp),
-                update = { it.bind(items, "HOME", dark, glass = true, onTap = null) },
-            )
-        }
+        PreviewTabs(options)
     }
 }

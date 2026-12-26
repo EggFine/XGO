@@ -33,7 +33,7 @@ internal fun PinControl(pinned: Boolean, language: String, toggle: () -> Unit) {
 }
 
 @Composable
-private fun Miniature(section: Section, settings: ModuleSettings) {
+internal fun Miniature(section: Section, settings: ModuleSettings) {
     val colors = Shadow.colors
     Canvas(Modifier.fillMaxSize()) {
         val u = minOf(size.width / 132, size.height / 68)
@@ -54,14 +54,34 @@ private fun Miniature(section: Section, settings: ModuleSettings) {
                 drawCircle(colors.surface, 7*u, p(x,y))
                 drawCircle(colors.accent, 7*u, p(x,y), style = Stroke(1.5f*u))
             }
+        } else if (settings.feed == FeedStyle.READER) {
+            box(6f, 1f, 120f, 63f, 10f, .055f)
+            box(15f, 10f, 86f, 6f, 3f, .72f)
+            box(15f, 23f, 66f, 3.8f, 2f, .32f)
+            box(15f, 32f, 54f, 3.8f, 2f, .32f)
+            box(88f, 22f, 28f, 24f, 5f, .23f, true)
+            drawCircle(colors.accent.copy(alpha = .8f), 5f*u, p(20f, 52f))
+            box(30f, 50f, 29f, 4f, 2f, .5f, true)
+        } else if (settings.feed == FeedStyle.PAGES) {
+            box(6f, 1f, 120f, 63f, 10f, .18f, true)
+            box(10f, 5f, 112f, 55f, 8f, .13f, true)
+            box(17f, 41f, 57f, 5f, 2.5f, .7f)
+            box(17f, 51f, 30f, 3f, 1.5f, .46f)
+            drawCircle(colors.accent, 6f*u, p(110f, 20f))
+            repeat(3) { drawCircle(colors.ink.copy(alpha = .6f), 3.5f*u, p(110f, 32f + it * 10f)) }
+            drawPath(Path().apply {
+                moveTo(p(57f, 14f).x, 14*u)
+                lineTo(p(72f, 24f).x, 24*u)
+                lineTo(p(57f, 34f).x, 34*u)
+                close()
+            }, colors.accent)
         } else {
             val columns = if (settings.feed == FeedStyle.GRID) 2 else 1
             repeat(columns) { index ->
                 val x = 6f + index * 63
                 val w = if (columns == 1) 120f else 57f
-                val page = settings.feed == FeedStyle.PAGES
                 box(x, 2f, w, 59f, 10f, .062f)
-                box(x + 6, 8f, w - 12, if (page) 47f else 25f, 6f, .19f, true)
+                box(x + 6, 8f, w - 12, 25f, 6f, .19f, true)
                 drawCircle(colors.accent.copy(alpha=.64f), 4f*u, p(x+w*.72f, 17f))
                 val hill = Path().apply {
                     moveTo(p(x+6,30f).x,30*u)

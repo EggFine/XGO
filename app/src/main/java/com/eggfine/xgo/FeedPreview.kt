@@ -206,7 +206,7 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
     }
     val tabs = remember(nav) {
         nav.slots(listOf("HOME", Navigation.SEARCH, "GROK", "NOTIFICATIONS", "DM"))
-            .map { Tab(it, if (it == "DM") 2 else 0) }
+            .map { Tab(it, if (it == "DM") 2 else 0).styled(nav.bar.badges) }
     }
     var detail by remember { mutableStateOf<Post?>(null) }
     var photo by remember { mutableStateOf<Post?>(null) }

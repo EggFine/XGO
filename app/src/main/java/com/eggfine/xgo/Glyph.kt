@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.ShadowIconButton
 
-internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, HEART, UP, DOWN, DOWNLOAD, RESET }
+internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, HEART, UP, DOWN, DOWNLOAD, RESET, EDIT }
 
 @Composable
 internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
@@ -37,6 +37,13 @@ internal fun GlyphIcon(icon: Glyph, muted: Boolean = false, size: Dp = if (muted
             drawLine(color, Offset(x1, y1), Offset(x2, y2), line.width, StrokeCap.Round)
         scale(this.size.width / 24f, pivot = Offset.Zero) {
             when (icon) {
+                Glyph.EDIT -> {
+                    drawPath(Path().apply {
+                        moveTo(4f, 16f); lineTo(16f, 4f); lineTo(20f, 8f); lineTo(8f, 20f)
+                        lineTo(3f, 21f); close()
+                    }, color, style = line)
+                    edge(13f, 7f, 17f, 11f)
+                }
                 Glyph.RESET -> {
                     drawArc(color, -145f, 302f, false, Offset(4f, 4f), Size(16f, 16f), style = line)
                     edge(4f, 3f, 4f, 8.5f)

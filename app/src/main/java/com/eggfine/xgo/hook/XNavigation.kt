@@ -223,7 +223,9 @@ internal class XNavigation(
             val name = (key as? Enum<*>)?.name ?: return null
             if (!tab.isInstance(key) || data == null || !badgeClass.isInstance(data)) return null
             keys[name] = key
-            if (options.visible(name)) badges[name] = Tab(name, count.getInt(data), unread.getBoolean(data))
+            if (options.visible(name)) {
+                badges[name] = Tab(name, count.getInt(data), unread.getBoolean(data)).styled(options.bar.badges)
+            }
         }
         val original = keys.keys.toList()
         val slots = options.slots(original)
@@ -264,7 +266,8 @@ internal class XNavigation(
     }
 
     private fun customBinding(): Binding? = binding?.takeIf {
-        bridge && it.custom && it.tap.get() != null && (!options.centerPost || it.post.get() != null)
+        bridge && it.custom && it.tap.get() != null && (!options.centerPost || it.post.get() != null) &&
+            it.tabs.all { tab -> Navigation.tabLabel(tab.id) != null }
     }
 
     private fun tap(id: String, view: NavigationBarView) {
