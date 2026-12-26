@@ -98,8 +98,7 @@ internal fun Miniature(section: Section, settings: ModuleSettings) {
 }
 
 @Composable
-internal fun FeatureGroups(settings: ModuleSettings, rows: List<Setting>, language: String,
-                           pins: List<Section>, open: (Section) -> Unit) {
+internal fun FeatureGroups(settings: ModuleSettings, rows: List<Setting>, language: String, open: (Section) -> Unit) {
     fun count(section: Section) = rows.count { it.page == section && it.changed }
     @Composable fun groupTitle(label: Label) {
         ShadowText(label.text(language), Modifier.padding(start = 6.dp),
@@ -111,12 +110,6 @@ internal fun FeatureGroups(settings: ModuleSettings, rows: List<Setting>, langua
                 ShadowChip(value, emphasized = emphasis)
                 GlyphIcon(Glyph.NEXT, muted = true, size = 16.dp)
             }
-        }
-    }
-    if (pins.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pins.forEach { section -> ShadowChip(section.label(language), emphasized = true) { open(section) } }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -136,6 +129,8 @@ internal fun FeatureGroups(settings: ModuleSettings, rows: List<Setting>, langua
             }
         }
         ShadowSurface {
+            link(Section.READING, Glyph.TYPE, settings.controls.reading.scale.title.text(language), count(Section.READING) > 0)
+            ShadowDivider()
             link(Section.ACTIONS, Glyph.FEATURES, stringResource(R.string.count_items, settings.controls.order.count {
                 it !in settings.controls.hidden
             }), count(Section.ACTIONS) > 0)

@@ -179,7 +179,7 @@ internal fun ActionPanel(config: ModuleSettings, rows: List<Setting>, language: 
         }
     }
     Hint(Label.ACTION_GUIDE, language)
-    ShadowSection(Label.RAIL.text(language), Modifier.highlight(target == "order")) {
+    ShadowSection((if (controls.reading.left) Label.LEFT_RAIL else Label.RAIL).text(language), Modifier.highlight(target == "order")) {
         controls.order.forEachIndexed { index, action ->
             key(action) {
                 if (index > 0) ShadowDivider()

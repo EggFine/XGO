@@ -152,12 +152,28 @@ internal data class FeedFilters(val forYou: FeedRule = FeedRule(), val following
     }
 }
 
+internal enum class TextScale(val title: Label, val factor: Float) {
+    SMALL(Label.SMALL_SIZE, .9f), NORMAL(Label.STANDARD, 1f),
+    LARGE(Label.LARGE_SIZE, 1.13f), EXTRA(Label.EXTRA_SIZE, 1.26f),
+}
+
+internal enum class LineSpace(val title: Label, val extra: Float) {
+    TIGHT(Label.TIGHT, -.09f), NORMAL(Label.STANDARD, 0f), LOOSE(Label.LOOSE, .16f),
+}
+
+internal data class Reading(
+    val scale: TextScale = TextScale.NORMAL,
+    val spacing: LineSpace = LineSpace.NORMAL,
+    val left: Boolean = false,
+)
+
 internal data class ReaderControls(
     val order: List<Action> = defaults,
     val hidden: Set<Action> = initiallyHidden,
     val hideCounts: Boolean = false,
     val hideReply: Boolean = false,
     val hideAvatar: Boolean = false,
+    val reading: Reading = Reading(),
 ) {
     fun move(action: Action, by: Int): ReaderControls {
         val from = order.indexOf(action)
@@ -172,6 +188,9 @@ internal data class ReaderControls(
         if (hideCounts) add("counts")
         if (hideReply) add("reply")
         if (hideAvatar) add("avatar")
+        if (reading.left) add("left")
+        if (reading.scale != TextScale.NORMAL) add("size=" + reading.scale.name)
+        if (reading.spacing != LineSpace.NORMAL) add("spacing=" + reading.spacing.name)
     }.joinToString(",")
 
     companion object {
@@ -184,7 +203,12 @@ internal data class ReaderControls(
             if (order.isEmpty()) return ReaderControls()
             return ReaderControls(order + (defaults - order.toSet()),
                 defaults.filterTo(mutableSetOf()) { "-" + it.name in parts },
-                "counts" in parts, "reply" in parts, "avatar" in parts)
+                "counts" in parts, "reply" in parts, "avatar" in parts,
+                Reading(
+                    TextScale.entries.firstOrNull { "size=" + it.name in parts } ?: TextScale.NORMAL,
+                    LineSpace.entries.firstOrNull { "spacing=" + it.name in parts } ?: LineSpace.NORMAL,
+                    "left" in parts,
+                ))
         }
     }
 }

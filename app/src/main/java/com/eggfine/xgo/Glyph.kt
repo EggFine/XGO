@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import com.eggfine.shadow.ui.Shadow
 import com.eggfine.shadow.ui.ShadowIconButton
 
-internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, HEART, UP, DOWN, DOWNLOAD, RESET, EDIT }
+internal enum class Glyph { HOME, FEATURES, ABOUT, REFRESH, ARROW, PHONE, LAYERS, SCOPE, TIMER, BACK, NEXT, HEART, UP, DOWN, DOWNLOAD, RESET, EDIT, TYPE, REMOVE }
 
 @Composable
 internal fun GlyphButton(icon: Glyph, description: Int, onClick: () -> Unit) {
@@ -37,6 +37,22 @@ internal fun GlyphIcon(icon: Glyph, muted: Boolean = false, size: Dp = if (muted
             drawLine(color, Offset(x1, y1), Offset(x2, y2), line.width, StrokeCap.Round)
         scale(this.size.width / 24f, pivot = Offset.Zero) {
             when (icon) {
+                Glyph.REMOVE -> {
+                    drawCircle(color, radius = 9f, center = Offset(12f, 12f), style = line)
+                    edge(8f,12f,16f,12f)
+                }
+                Glyph.TYPE -> {
+                    edge(1.5f, 19f, 7.5f, 4.5f)
+                    edge(7.5f, 4.5f, 13.5f, 19f)
+                    edge(3.7f, 14f, 11.3f, 14f)
+                    drawPath(Path().apply {
+                        moveTo(16f, 11f)
+                        cubicTo(19f, 9f, 22f, 10f, 22f, 13f)
+                        lineTo(22f, 19f)
+                        moveTo(22f, 14f)
+                        cubicTo(12f, 13f, 15f, 22f, 21.7f, 17.4f)
+                    }, color, style = line)
+                }
                 Glyph.EDIT -> {
                     drawPath(Path().apply {
                         moveTo(4f, 16f); lineTo(16f, 4f); lineTo(20f, 8f); lineTo(8f, 20f)

@@ -10,7 +10,7 @@ class PersonalizationTest {
     private val target = ModuleSettings(options = setOf(Option.CENTER_POST, Option.HIDE_SEARCH, Option.SHOW_ME),
         search = SearchDestination.HISTORY, feed = FeedStyle.PAGES,
         filters = FeedFilters(FeedRule().use(Preset.CLEAN), FeedRule().edit(Words.EXEMPT, "@user")),
-        controls = ReaderControls(hideReply = true), downloads = DownloadOptions(photos = true),
+        controls = ReaderControls(hideReply = true, reading = Reading(left = true)), downloads = DownloadOptions(photos = true),
         drawer = DrawerPreferences(setOf(DrawerItem.PREMIUM), setOf(DrawerItem.LISTS)),
         bar = BarStyle.restore("DM,HOME", "DOT"))
 

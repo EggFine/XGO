@@ -33,6 +33,9 @@ Mit dem LSPosed-Modul XGO kannst du X (Twitter) auf Android personalisieren. Pas
 - **Medien speichern** Über das Downloadsymbol bei geeigneten öffentlichen Beiträgen auf der Startseite kannst du einzelne Bilder, ganze Bildserien oder freigegebene MP4-Dateien auswählen. Android speichert sie in `Download/XGO`. Geschützte oder eingeschränkte Medien werden übersprungen.
 - **Kompatibilität** Der optionale Bericht zeigt erkannte Funktionen, Filtertreffer und Rückfälle auf die Originalansicht. Er enthält nur Status und Zähler und wird beim Beenden von X gelöscht.
 - **Profile** Unter Funktionen → Profile speicherst du bis zu 12 Konfigurationen mit Filterlisten auf dem Gerät. Prüfe die Unterschiede, wähle einzelne Bereiche aus und mache den letzten Wechsel vor weiteren Änderungen rückgängig. Auch in der Vorschau kannst du Profile lokal speichern, ohne X zu ändern.
+- **Schnellzugriff** Häufige Schalter oben in den Funktionen anordnen oder direkt in der Suche bedienen.
+- **Lesen** Schriftgröße und Zeilenabstand für eigene Layouts mit Vorschau ändern. Im Vollbild lassen sich die Aktionen nach links verschieben. Die Originalansicht von X bleibt unverändert.
+- **Profile übertragen** Aktuelle Einstellungen oder Profile als unverschlüsselte JSON-Datei exportieren. Filterlisten sind standardmäßig ausgenommen. Beim Import werden nur Kopien hinzugefügt. Beim Anwenden eines Profils ohne Listen bleiben die lokalen Listen erhalten.
 - **Filter testen** Vergleiche beide Feeds mit Beispieltext, Konto, URL oder Beitragsart. Du siehst den Grund für jede Entscheidung. Die Eingaben bleiben nur im Arbeitsspeicher.
 - **Untere Leiste** Verfügbare Tabs wie Grok ausblenden oder neu anordnen und den Post-Button mittig platzieren. Ungelesenes wie in X, als Punkt oder gar nicht anzeigen.
 - **Seitenleiste** Wähle einzelne Menüpunkte aus oder starte mit der Vorauswahl **Favoriten**. Du kannst auch alle Einträge auf einmal ein- oder ausblenden.

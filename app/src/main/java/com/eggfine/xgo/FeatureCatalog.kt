@@ -14,7 +14,8 @@ internal enum class Section(val title: Label) {
     ACTIONS(Label.ACTIONS),
     MEDIA(Label.MEDIA),
     DIAGNOSTICS(Label.DIAGNOSTICS),
-    PROFILES(Label.PROFILES);
+    PROFILES(Label.PROFILES),
+    READING(Label.READING);
 
     fun label(language: String) = title.text(language)
 }
@@ -57,6 +58,7 @@ internal data class Setting(
             Section.FILTERS -> "过滤 净化 filter"
             Section.MEDIA -> "下载 download save"
             Section.ACTIONS -> "自定义 排序 DIY 互动栏"
+            Section.READING -> "字号 字体 排版 阅读 左手 行间距 typography font reading"
             Section.DIAGNOSTICS -> "兼容性 适配 诊断 diagnostics"
             else -> ""
         }
@@ -74,7 +76,8 @@ internal fun ModuleSettings.catalog(): List<Setting> {
         }
 
         add(Setting(Section.PROFILES, "profiles", Label.PROFILES, false, false, { config },
-            aliases = "存档 方案 切换 保存 配置 profile " + Starter.entries.joinToString(" ") { it.title.searchTerms },
+            aliases = "存档 方案 切换 保存 配置 备份 迁移 profile backup " +
+                Label.IMPORT.searchTerms + " " + Label.EXPORT.searchTerms + " " + Starter.entries.joinToString(" ") { it.title.searchTerms },
             linkOnly = true))
         add(Setting(Section.FILTERS, "trial", Label.TEST_RULES, false, false, { config },
             aliases = "试算 测试 为什么 隐藏 原因 preview", linkOnly = true))
@@ -136,6 +139,15 @@ internal fun ModuleSettings.catalog(): List<Setting> {
         flag(Section.ACTIONS, "order", Label.REORDER, controls.order != ReaderControls.defaults) {
             config.copy(controls = controls.copy(order = ReaderControls.defaults))
         }
+        val reading = controls.reading
+        fun read(next: Reading) = config.copy(controls = controls.copy(reading = next))
+        val size = reading.scale != TextScale.NORMAL
+        val spaced = reading.spacing != LineSpace.NORMAL
+        add(Setting(Section.READING, "text_size", Label.TEXT_SIZE, size, size,
+            { read(reading.copy(scale = TextScale.NORMAL)) }, valueLabel = reading.scale.title))
+        add(Setting(Section.READING, "line_space", Label.LINE_SPACE, spaced, spaced,
+            { read(reading.copy(spacing = LineSpace.NORMAL)) }, valueLabel = reading.spacing.title))
+        flag(Section.READING, "left_hand", Label.LEFT_HAND, reading.left) { read(reading.copy(left = it)) }
         flag(Section.MEDIA, "photos", Label.SAVE_PHOTO, downloads.photos) { config.copy(downloads = downloads.copy(photos = it)) }
         flag(Section.MEDIA, "videos", Label.SAVE_MOVIE, downloads.videos) { config.copy(downloads = downloads.copy(videos = it)) }
         flag(Section.MEDIA, "batch", Label.SAVE_ALL, downloads.batch) { config.copy(downloads = downloads.copy(batch = it)) }
@@ -173,7 +185,8 @@ internal fun ModuleSettings.resetPage(section: Section, lane: Lane? = null): Mod
     Section.FEED -> copy(feed = FeedStyle.ORIGINAL)
     Section.FILTERS -> copy(filters = if (lane == null) FeedFilters() else filters.set(lane, FeedRule()))
     Section.MEDIA -> copy(downloads = DownloadOptions())
-    Section.ACTIONS -> copy(controls = ReaderControls())
+    Section.ACTIONS -> copy(controls = ReaderControls(reading = controls.reading))
+    Section.READING -> copy(controls = controls.copy(reading = Reading()))
     Section.DIAGNOSTICS -> copy(diagnostics = false)
     Section.CHANGES -> ModuleSettings(options = options.intersect(setOf(Option.TIMING)))
     Section.HUB, Section.PROFILES -> this

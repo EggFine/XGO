@@ -137,6 +137,7 @@ internal fun DetailPage(
                     Caption(R.string.feed_scope)
                 }
                 Section.FILTERS -> FilterPanel(settings, lane, { lane = it }, language, target, onChange)
+                Section.READING -> ReadingPanel(settings, language, target, onChange)
                 Section.ACTIONS -> ActionPanel(settings, rows, language, target, onChange)
                 Section.MEDIA -> MediaPanel(settings, rows, language, target, onChange)
                 Section.DIAGNOSTICS -> DiagnosticsPanel(snapshot, settings, language, onChange)
@@ -227,7 +228,7 @@ internal fun DetailPage(
                 Section.CHANGES -> {
                     ShadowSurface {
                         if (rows.isEmpty()) ShadowRow(stringResource(R.string.no_changes))
-                        else SettingLinks(rows, language, onLink)
+                        else SettingLinks(rows, language, onOpen = onLink)
                     }
                 }
                 Section.HUB -> Unit

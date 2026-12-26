@@ -9,8 +9,8 @@ android {
         applicationId = "com.eggfine.xgo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 21
-        versionName = "Canary 0.5.0"
+        versionCode = 22
+        versionName = "Canary 0.6.0"
     }
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
@@ -44,6 +44,7 @@ dependencies {
     compileOnly("io.github.libxposed:api:102.0.0")
     implementation("io.github.libxposed:service:102.0.0")
     implementation("androidx.core:core-ktx:1.19.1")
+    implementation("com.google.code.gson:gson:2.11.0")
     constraints {
         implementation("androidx.annotation:annotation:1.10.0")
         implementation("androidx.tracing:tracing:1.2.0")

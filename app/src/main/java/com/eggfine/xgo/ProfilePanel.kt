@@ -30,7 +30,7 @@ internal fun ProfilePanel(config: ModuleSettings, history: ProfileChange?, remem
     var proposal by remember { mutableStateOf<Proposal?>(null) }
     val close = Label.CLOSE_PREVIEW.text(language)
     val failure = stringResource(R.string.save_failed)
-    fun refresh(work: () -> Boolean) {
+    fun refresh(success: Label? = null, work: () -> Boolean) {
         if (busy) return
         busy = true
         scope.launch {
@@ -39,7 +39,10 @@ internal fun ProfilePanel(config: ModuleSettings, history: ProfileChange?, remem
                     check(work())
                     store.load()
                 } }
-                result.onSuccess { list = it }.onFailure { Toast.makeText(context, failure, Toast.LENGTH_SHORT).show() }
+                result.onSuccess {
+                    list = it
+                    if (success != null) Toast.makeText(context, success.text(language), Toast.LENGTH_SHORT).show()
+                }.onFailure { Toast.makeText(context, failure, Toast.LENGTH_SHORT).show() }
             } finally {
                 busy = false
             }
@@ -63,12 +66,17 @@ internal fun ProfilePanel(config: ModuleSettings, history: ProfileChange?, remem
         editing = SavedProfile(-1, "", config)
     }
     Hint(if (free == null) Label.PROFILE_LIMIT else Label.LOCAL_NOTE, language)
+    ProfileTransfer(config, saved, language, enabled = list != null && !busy) { received ->
+        refresh(Label.IMPORTED) { store.addCopies(received) }
+    }
     if (saved.isNotEmpty()) ShadowSection(Label.LOCAL_PROFILES.text(language)) {
         saved.forEachIndexed { i, profile ->
             if (i > 0) ShadowDivider()
-            val same = config.differences(profile.settings).isEmpty()
-            ShadowRow(profile.name, subtitle = (if (same) Label.UNCHANGED else profile.settings.feed.title).text(language),
-                onClick = if (same || busy) null else ({ proposal = Proposal(profile.name, profile.settings) }),
+            val effective = profile.resolve(config)
+            val same = config.differences(effective).isEmpty()
+            val detail = (if (same) Label.UNCHANGED else effective.feed.title).text(language)
+            ShadowRow(profile.name, subtitle = if (profile.includesLists) detail else detail + "  /  " + Label.NO_LISTS.text(language),
+                onClick = if (same || busy) null else ({ proposal = Proposal(profile.name, effective) }),
                 leading = { GlyphIcon(Glyph.LAYERS, muted = !same) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ShadowIconButton(Label.EDIT_PROFILE.text(language) + "  " + profile.name,
@@ -101,14 +109,14 @@ internal fun ProfilePanel(config: ModuleSettings, history: ProfileChange?, remem
                 LocalField(field, Label.PROFILE_NAME.text(language), ProfileStore.NAME_LIMIT)
                 if (duplicate) Hint(Label.PROFILE_DUPLICATE, language)
                 ShadowButton((if (creating) Label.SAVE_LOCAL else Label.RENAME).text(language), Modifier.fillMaxWidth(),
-                    primary = true, enabled = name.isNotEmpty() && !duplicate && name != profile.name && !busy) {
+                    primary = true, enabled = validProfileName(name) && !duplicate && name != profile.name && !busy) {
                     val id = if (creating) checkNotNull(free) else profile.id
-                    refresh { store.save(id, name, profile.settings) }
+                    refresh { store.save(id, name, profile.settings, profile.includesLists) }
                     editing = null
                 }
                 if (!creating) {
                     ShadowButton(Label.OVERWRITE.text(language), Modifier.fillMaxWidth(),
-                        enabled = config.differences(profile.settings).isNotEmpty()) {
+                        enabled = !profile.includesLists || config.differences(profile.settings).isNotEmpty()) {
                         editing = null
                         confirm = Confirmation(profile, false)
                     }

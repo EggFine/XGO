@@ -25,6 +25,13 @@ internal class ProfileDiff(
         }
         when (part) {
             ProfilePart.LAYOUT -> add(after.feed.title.text(lang))
+            ProfilePart.READING -> {
+                val a = before.controls.reading
+                val b = after.controls.reading
+                if (a.scale != b.scale) add(Label.TEXT_SIZE.text(lang) + "  " + b.scale.title.text(lang))
+                if (a.spacing != b.spacing) add(Label.LINE_SPACE.text(lang) + "  " + b.spacing.title.text(lang))
+                if (a.left != b.left) add(flag(Label.LEFT_HAND.text(lang), b.left))
+            }
             ProfilePart.RECOMMENDED, ProfilePart.FOLLOWING -> {
                 val lane = if (part == ProfilePart.RECOMMENDED) Lane.FOR_YOU else Lane.FOLLOWING
                 val a = before.filters[lane]

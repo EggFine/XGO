@@ -12,6 +12,9 @@ XGO is an LSPosed module for customizing X (Twitter) on Android. Customize the H
 - **Save media** On eligible public Home posts, tap the download icon and choose a photo, all photos or a permitted MP4. Android queues the files in `Download/XGO`. Protected and restricted media are skipped.
 - **Compatibility** Optionally check matches, filter hits and fallbacks for the current X process. Reports contain only states and counts. They disappear when X exits.
 - **Profiles** Open Features → Profiles to save up to 12 setups on this device, including filter lists. Review changes before applying individual categories. Undo the last switch before making other edits. In preview mode, you can save a local profile without writing X settings.
+- **Quick switches** Choose and reorder frequent switches at the top of Features. You can also toggle them directly in search results.
+- **Reading** Preview text sizes and line spacing across custom layouts. Left-hand mode moves actions to the left in immersive pages. X’s original layout stays unchanged.
+- **Profile transfer** Export current settings or saved profiles to a plain JSON file. Private filter lists are excluded by default. Import adds copies and never applies them automatically. A profile exported without lists preserves your own lists when applied.
 - **Test filters** Use sample text, an author, a URL or a post type to compare both Home feeds and see why a post would be shown or hidden. Test input stays in memory.
 - **Bottom bar** Hide or reorder available tabs, including Grok. Keep the post button centered. Choose X’s unread badges, dots only or no badges.
 - **Sidebar** Hide individual menu items or choose **Essentials** to keep just the most common ones.

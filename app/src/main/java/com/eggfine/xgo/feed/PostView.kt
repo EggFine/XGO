@@ -193,8 +193,9 @@ internal class PostView(context: Context) : ViewGroup(context) {
         body.ellipsize = if (rail && !overlay) null else TextUtils.TruncateAt.END
         title.setTextColor(ink)
         body.setTextColor(if (rail) 0xffeeeeee.toInt() else if (dark) 0xffcbd2da.toInt() else 0xff46505a.toInt())
-        title.setLineSpacing(0f, if (rail) 1.11f else 1.07f)
-        body.setLineSpacing(0f, if (overlay) 1.12f else if (rail) 1.25f else 1.18f)
+        val spacing = controls.reading.spacing.extra
+        title.setLineSpacing(0f, (if (rail) 1.11f else 1.07f) + spacing * .55f)
+        body.setLineSpacing(0f, (if (overlay) 1.12f else if (rail) 1.25f else 1.18f) + spacing)
         for (label in listOf(author, body, timestamp)) {
             if (video) label.setShadowLayer(2f * d, 0f, .5f * d, 0x99000000.toInt())
             else label.setShadowLayer(0f, 0f, 0f, 0)
@@ -272,7 +273,9 @@ internal class PostView(context: Context) : ViewGroup(context) {
 
     private fun TextView.font(size: Float) {
         val scale = resources.configuration.fontScale.coerceIn(.85f, if (rail) 1.18f else 1.35f)
-        val px = size * d * scale
+        // Use the same metrics for line breaking, actual text and the preview.
+        val factor = if (this === title || this === body) controls.reading.scale.factor else 1f
+        val px = size * d * scale * factor
         if (abs(textSize - px) > .05f) setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
     }
 
@@ -437,16 +440,25 @@ internal class PostView(context: Context) : ViewGroup(context) {
         return y + dp(45)
     }
 
+    private val faceSlots get() = if (controls.hideAvatar) 0 else 1
+    private val actionSlots get() = (shown.size + faceSlots).coerceAtLeast(1)
+    private fun sideWidth(size: Int) = if (shown.isEmpty() && controls.hideAvatar) 0 else dp(size)
+    // Keep the order within the byline and quotes, and move only the action column.
+    private fun railX(w: Int, side: Int) = if (controls.reading.left) 0 else w - side
+    private fun textX(side: Int, edge: Int, gap: Int) =
+        if (controls.reading.left && side > 0) side + dp(gap) else dp(edge)
+
     private fun attachmentPage(model: Post, w: Int, h: Int) {
         val top = attachmentHeight(h, d, quotes.size)
-        val side = dp(60)
-        val x = dp(18)
-        val textWidth = w - side - x - dp(12)
+        val side = sideWidth(60)
+        val x = textX(side, 18, 12)
+        val textWidth = w - side - dp(30)
         val room = h - top
-        val step = min(dp(56), room / (shown.size + 1))
+        val step = min(dp(56), room / actionSlots)
         val avatarSide = min(dp(42), step * 4 / 5)
-        face(model, w - (side + avatarSide) / 2, top + (step - avatarSide) / 2, avatarSide)
-        shown.forEachIndexed { i, view -> put(view, w - side, top + (i + 1) * step, side, step) }
+        val actions = railX(w, side)
+        face(model, actions + (side - avatarSide) / 2, top + (step - avatarSide) / 2, avatarSide)
+        shown.forEachIndexed { i, view -> put(view, actions, top + (i + faceSlots) * step, side, step) }
         val authorY = h - dp(60)
         byline(model, x, authorY, textWidth)
         val available = (authorY - top - dp(12) - quotes.size * dp(7)).coerceAtLeast(0)
@@ -470,15 +482,16 @@ internal class PostView(context: Context) : ViewGroup(context) {
         put(clean, left, 0, dp(50), dp(50))
         if (clean.isSelected) return
         val compact = h < dp(490)
-        val edge = dp(16)
-        val side = dp(if (compact) 54 else 64)
-        val textWidth = w - side - edge - dp(10)
+        val side = sideWidth(if (compact) 54 else 64)
+        val edge = textX(side, 16, 10)
+        val textWidth = w - side - dp(26)
         val bottom = h - dp(if (compact) 36 else 50)
-        val step = min(dp(72), (bottom - dp(50)) / (shown.size + 1))
+        val step = min(dp(72), (bottom - dp(50)) / actionSlots)
         val diameter = min(dp(46), (step * .78f).roundToInt())
         val start = bottom - step * shown.size
-        face(model, w - (side + diameter) / 2, start - (step + diameter) / 2, diameter)
-        shown.forEachIndexed { index, view -> put(view, w - side, start + step * index, side, step) }
+        val actions = railX(w, side)
+        face(model, actions + (side - diameter) / 2, start - (step + diameter) / 2, diameter)
+        shown.forEachIndexed { index, view -> put(view, actions, start + step * index, side, step) }
         var baseline = bottom
         if (!link.text.isNullOrBlank()) {
             put(link, edge, bottom - dp(36), textWidth, dp(36))
@@ -501,9 +514,10 @@ internal class PostView(context: Context) : ViewGroup(context) {
     private fun page(model: Post, w: Int, h: Int) {
         val compact = h < dp(560) || w < dp(350)
         val short = h < dp(415)
-        val side = dp(if (short) 52 else 61)
-        val margin = dp(if (compact) 16 else 21)
-        val width = (w - side - margin - dp(11)).coerceAtLeast(1)
+        val side = sideWidth(if (short) 52 else 61)
+        val edge = if (compact) 16 else 21
+        val margin = textX(side, edge, 11)
+        val width = (w - side - dp(edge + 11)).coerceAtLeast(1)
         val hasImage = model.photos.isNotEmpty()
         val hasText = copy.headline.isNotEmpty() || copy.body.isNotEmpty()
         val hasLink = !link.text.isNullOrBlank()
@@ -540,20 +554,23 @@ internal class PostView(context: Context) : ViewGroup(context) {
             put(reply, dp(14), base - dp(42), w - dp(28), dp(42))
         }
         val authorY = bottom - credit
-        byline(model, dp(16), authorY, w - side - dp(20), short)
+        if (controls.reading.left) byline(model, margin, authorY, width, short)
+        else byline(model, dp(16), authorY, w - side - dp(20), short)
         val quoteHeights = quotes.mapIndexed { i, card -> card.preferredHeight(width - i * dp(12)) }
         val space = planPageSpace(room - (base - bottom), d, hasImage, demand, quoteHeights)
         val photoHeight = space.media
         if (hasImage) put(gallery, 0, 0, w, photoHeight)
 
         val last = bottom - dp(3)
-        val slots = shown.size + 1
-        val step = minOf(dp(if (compact) 61 else 70), (last - dp(4)) / slots,
+        val slots = actionSlots
+        val reserve = if (controls.reading.left && navigationHandle || !controls.reading.left && save != null) 52 else 4
+        val step = minOf(dp(if (compact) 61 else 70), (last - dp(reserve)).coerceAtLeast(0) / slots,
             max(dp(51), (last - photoHeight + dp(16)) / slots))
         val diameter = min(dp(46), (step * .78f).roundToInt())
         val start = last - step * shown.size
-        face(model, w - (side + diameter) / 2, start - (step + diameter) / 2, diameter)
-        shown.forEachIndexed { i, view -> put(view, w - side, start + i * step, side, step) }
+        val actions = railX(w, side)
+        face(model, actions + (side - diameter) / 2, start - (step + diameter) / 2, diameter)
+        shown.forEachIndexed { i, view -> put(view, actions, start + i * step, side, step) }
 
         val textTop = top + photoHeight
         val textLimit = textTop + space.text

@@ -9,6 +9,7 @@ class SettingsStorageTest {
     private val values = mutableMapOf<String, Any>()
     private val pending = mutableMapOf<String, Any>()
     private var writes = 0
+    private var failCommit = false
 
     private inline fun <reified T : Any> proxy(noinline call: (Any, String, Array<out Any?>) -> Any?): T {
         val type = T::class.java
@@ -32,7 +33,7 @@ class SettingsStorageTest {
                 writes++
                 values.putAll(pending)
                 pending.clear()
-                true
+                !failCommit
             }
             else -> error(method)
         }
@@ -97,6 +98,23 @@ class SettingsStorageTest {
         assertTrue(slots[0].values.isEmpty())
         assertEquals(ModuleSettings(), profiles.load().single().settings)
         assertTrue(values.isEmpty())
+    }
+
+    @Test fun importUsesEmptySlotsAndRollsBackFailedBatch() {
+        val slots = List(ProfileStore.LIMIT) { SettingsStorageTest() }
+        val profiles = ProfileStore { slots[it].preferences }
+        val saved = SavedProfile(3, "Existing", ModuleSettings(feed = FeedStyle.READER))
+        assertTrue(profiles.save(saved.id, saved.name, saved.settings))
+        val sanitized = saved.copy(includesLists = false)
+        slots[1].failCommit = true
+        assertFalse(profiles.addCopies(listOf(saved, sanitized)))
+        assertEquals(listOf(saved), profiles.load())
+        slots[1].failCommit = false
+        assertTrue(profiles.addCopies(listOf(saved, sanitized)))
+        assertEquals(listOf("Existing (2)", "Existing (3)", "Existing"), profiles.load().map { it.name })
+        assertFalse(profiles.load()[1].includesLists)
+        assertFalse(profiles.addCopies(List(ProfileStore.LIMIT) { saved }))
+        assertEquals(3, profiles.load().size)
     }
 
     @Test fun batchUpdatePersistsBothMenusInOneCommit() {
