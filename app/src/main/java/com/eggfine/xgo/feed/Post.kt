@@ -1,6 +1,7 @@
 package com.eggfine.xgo.feed
 
 import android.widget.ImageView
+import java.text.BreakIterator
 import java.util.Locale
 
 internal enum class Action { LIKE, REPLY, BOOKMARK, SHARE, REPOST, OPEN, AUTHOR, PHOTO }
@@ -32,6 +33,20 @@ internal fun interface PostImages {
 
 internal data class Copy(val headline: String, val body: String)
 
+// Decimal points, addresses and names such as GPT-6.3 are part of a word.
+// Do not manufacture a heading boundary in the middle of any of them.
+private val sentenceEnd = Regex("""[。！？；]+|[!?.]+(?=\s|$)""")
+private val token = Regex("""https?://\S+|[A-Za-zÀ-ÖØ-öø-ÿ\d_@#]+(?:[.,:/+_@-]+[A-Za-zÀ-ÖØ-öø-ÿ\d_]+)*""")
+
+internal fun titleBoundary(value: String, end: Int): Int {
+    if (end <= 0 || end >= value.length) return end.coerceIn(0, value.length)
+    val inside = token.findAll(value).takeWhile { it.range.first < end }
+        .firstOrNull { it.range.last >= end }
+    if (inside != null) return inside.range.first
+    val breaks = BreakIterator.getLineInstance(Locale.ROOT).apply { setText(value) }
+    return if (breaks.isBoundary(end)) end else breaks.preceding(end).coerceAtLeast(0)
+}
+
 /** Preserve the author's words. Use a paragraph or a sentence as the heading. */
 internal fun splitText(text: String): Copy {
     val value = text.trim()
@@ -40,16 +55,18 @@ internal fun splitText(text: String): Copy {
     val limit = if (value.take(60).count { it.code > 0x2e7f } >= 5) 30 else 70
     val edge = value.offsetByCodePoints(0, minOf(limit, total))
     val paragraph = value.indexOf('\n')
-    val sentence = value.take(edge).indexOfFirst { it in "。！？!?；" }
+    val sentence = sentenceEnd.findAll(value).takeWhile { it.range.last < edge }
+        .firstOrNull { it.range.last >= 2 }?.range?.last
     val end = when {
         paragraph in 1..edge -> paragraph
-        sentence >= 3 -> sentence + 1
+        sentence != null -> sentence + 1
         total <= limit -> value.length
         else -> {
-            val pause = value.take(edge).indexOfLast { it.isWhitespace() || it in "，,、。.！?" }
-            if (pause >= edge / 2) pause + 1 else edge
+            val pause = value.take(edge).indexOfLast { it in "，、；" }
+            if (pause >= edge / 2) pause + 1 else titleBoundary(value, edge)
         }
     }
+    if (end == 0) return Copy("", value)
     return Copy(value.substring(0, end).trimEnd(), value.substring(end).trimStart())
 }
 

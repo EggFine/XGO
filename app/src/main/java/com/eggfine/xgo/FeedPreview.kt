@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import com.eggfine.shadow.ui.*
 import com.eggfine.xgo.feed.*
@@ -139,8 +140,13 @@ private fun OriginalPreview() {
                 val photo = PreviewPictures.scene(i)
                 val c = drawContext.canvas.nativeCanvas
                 c.withTranslation(left, 34.dp.toPx()) {
-                    photo.setBounds(0, 0, width.toInt(), 55.dp.roundToPx())
-                    photo.draw(c)
+                    val height = 55.dp.roundToPx()
+                    val scaled = (width * photo.intrinsicHeight / photo.intrinsicWidth).toInt()
+                    val top = (height - scaled) / 2
+                    c.withClip(0, 0, width.toInt(), height) {
+                        photo.setBounds(0, top, width.toInt(), top + scaled)
+                        photo.draw(c)
+                    }
                 }
             }
         }

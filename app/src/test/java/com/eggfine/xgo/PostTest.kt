@@ -5,6 +5,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PostTest {
+    @Test fun aVersionIsNotAPeriodAndIsNeverSplitBetweenHeadingAndBody() {
+        val text = "突发！Claude Opus5.6 已发布，支持更多语言并提供更详细的示例。"
+        val copy = splitText(text)
+        assertTrue("Opus5.6" in copy.headline || "Opus5.6" in copy.body)
+        for (word in listOf("Opus5.6", "GPT-6.3", "v12.54.3-prod.01", "https://example.test/one?a=3.1")) {
+            val whole = "新版本 $word 发布"
+            for (index in 1 until word.length) assertEquals(4, titleBoundary(whole, 4 + index))
+        }
+    }
+
+    @Test fun textReflowsWithoutLosingTheLeadingWordOrASurrogate() {
+        val raw = "湖".repeat(27) + "GPT-6.3" + "的功能".repeat(12)
+        val copy = splitText(raw)
+        assertEquals(raw, copy.headline + copy.body)
+        assertTrue(copy.body.startsWith("GPT-6.3"))
+        val link = "https://example.test/" + "x".repeat(80)
+        assertEquals(Copy("", link), splitText(link))
+    }
+
     @Test fun firstParagraphIsNeverRepeatedInTheCaption() {
         assertEquals(Copy("夏天", "退潮了。\n\n该回家了。"), splitText(" 夏天\n退潮了。\n\n该回家了。 "))
         assertEquals(Copy("日落之前。", "帆船靠岸"), splitText("日落之前。帆船靠岸"))

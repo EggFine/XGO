@@ -47,6 +47,9 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val row = if (style == FeedStyle.GRID) type(layout + "l3").getField("a").get(null) else null
     private val pageHeight = if (style == FeedStyle.PAGES) type(foundation + "lazy.g").getField("b") else null
     private val stateValue = pageHeight?.let { type(runtime + "o3").getMethod("getValue") }
+    private val heightIn = pageHeight?.let { type(layout + "s3").getMethod("j", modifier, float, float) }
+    private val localDensity = pageHeight?.let { type(ui + "platform.s1").getField("e").get(null) }
+    private val density = pageHeight?.let { type(ui + "unit.d").getMethod("b") }
     private val width = type(layout + "s3").getMethod("g", modifier, float)
     private val padding = type(layout + "c").getMethod("F", modifier, float, float)
     private val background = type(foundation + "p").getMethod("k", java.lang.Long.TYPE, modifier)
@@ -55,7 +58,7 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val item = host.target(UiSite.FEED_ITEM)
     private val adapter = PostAdapter(host)
     private val images = TimelineImages(host)
-    private data class Frame(val height: Int, val dark: Boolean)
+    private data class Frame(val height: Int, val dark: Boolean, val pageDp: Float)
 
     init {
         host.requireBridge()
@@ -119,7 +122,9 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
                     (checkNotNull(stateValue).call(pageHeight.get(scope)) as Number).toInt()
                         .takeIf { it in 1 until Int.MAX_VALUE } ?: 0
                 }
-                Frame(height, !light.getBoolean(colors))
+                val scale = if (density != null) density.call(read.call(composer, localDensity)) as Float else 1f
+                check(scale.isFinite() && scale > 0f)
+                Frame(height, !light.getBoolean(colors), height / scale)
             }.getOrElse {
                 report(it)
                 invoke.call(first[2], *args)
@@ -131,12 +136,16 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
         }
 
     private fun draw(first: Array<out Any?>, second: Array<out Any?>?, scope: Any, c: Any, frame: Frame) {
-        val canvas = when {
-            style == FeedStyle.PAGES -> 0xff101010L
-            frame.dark -> 0xff101418L
-            else -> 0xfff1f3f6L
-        } shl 32
-        val full = background.call(null, canvas, width.call(null, plain, 1f))
+        val fill = width.call(null, plain, 1f)
+        val full = if (heightIn != null) {
+            // Keep the timeline surface transparent. Only PostView owns a black
+            // background. Native quotes and warnings inherit X's own theme.
+            // Short native posts take one page, taller ones remain scrollable.
+            heightIn.call(null, fill, frame.pageDp, Float.NaN)
+        } else {
+            val surface = (if (frame.dark) 0xff101418L else 0xfff1f3f6L) shl 32
+            background.call(null, surface, fill)
+        }
 
         fun post(slot: Array<out Any?>, target: Any) {
             startKey.call(target, 0x58474f21, slot[0])

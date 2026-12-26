@@ -17,6 +17,17 @@ internal enum class FeedStyle(val title: Label) {
  */
 internal enum class FeedSlot { NATIVE, CARD, PAIR, COMPANION }
 
+/**
+ * X adds room to pass behind the floating compose button, even when the button
+ * has moved to the tab bar. Remove at most that run-out. Keep the live bar,
+ * gesture insets and any additional space reserved by other UI.
+ */
+internal fun pageBottomInset(original: Float, navigation: Float, allowance: Float): Float {
+    if (!original.isFinite() || !navigation.isFinite() || !allowance.isFinite() ||
+        navigation < 0f || allowance <= 0f || original <= navigation) return original
+    return maxOf(navigation, original - allowance)
+}
+
 /** A post taller than the viewport has a range of valid resting positions. */
 internal fun pageSnapOffset(offset: Int, height: Int, viewport: Int, native: Float): Float {
     if (viewport <= 0 || height <= viewport || offset >= 0) return native

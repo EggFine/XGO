@@ -60,7 +60,7 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
                 val args = runCatching {
                     chain.args.toTypedArray().also { a ->
                         a[3] = wrapped(checkNotNull(block), log, ::report)
-                        if (pager != null) a[2] = pager.behavior(a[0], a[6])
+                        pager?.configure(a)
                     }
                 }.onFailure(::report).getOrNull()
                 if (args == null) chain.proceed() else chain.proceed(args)

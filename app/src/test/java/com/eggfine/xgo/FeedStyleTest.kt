@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FeedStyleTest {
+    @Test fun immersivePagingReclaimsOnlyTheExtraFabPadding() {
+        // 1220px wide device at 3.25 px/dp. The exposed strip was exactly 286px.
+        val px = 3.25f
+        val bottom = 249f / px
+        val full = 2656f - 501f
+        val inset = pageBottomInset(bottom + 88f, bottom, 88f)
+        assertEquals(1906f, full - inset * px, .01f)
+        assertEquals(20f, pageBottomInset(108f, 20f, 88f))
+        assertEquals(75f, pageBottomInset(75f, 75f, 88f))
+        assertEquals(75f, pageBottomInset(97f, 75f, 88f))
+        assertEquals(90f, pageBottomInset(178f, 75f, 88f))
+        assertEquals(18f, pageBottomInset(18f, 75f, 88f))
+        assertEquals(88f, pageBottomInset(88f, Float.NaN, 88f))
+    }
+
     @Test fun stylesOnlyAffectTheTwoHomeFeeds() {
         for (style in FeedStyle.entries) {
             for (timeline in listOf("FOR_YOU", "FOLLOWING")) {

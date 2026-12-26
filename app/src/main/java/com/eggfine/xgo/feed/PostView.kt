@@ -54,6 +54,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
     private var style = FeedStyle.ORIGINAL
     private var dark = false
     private var pageHeight = 0
+    private var copy = Copy("", "")
     private var listener: PostEvents? = null
     private var onFailure: (Throwable) -> Unit = {}
     private var shown = emptyList<PostControl>()
@@ -108,7 +109,8 @@ internal class PostView(context: Context) : ViewGroup(context) {
         }
         gallery.clipToOutline = !rail && !grid
         gallery.bind(model, images, rail, report)
-        val copy = splitText(model.text)
+        copy = splitText(model.text)
+        body.ellipsize = if (rail) null else TextUtils.TruncateAt.END
         title.text = if (grid && picture) model.text.substringBefore('\n') else copy.headline
         body.text = when {
             grid && picture -> ""
@@ -314,15 +316,19 @@ internal class PostView(context: Context) : ViewGroup(context) {
         }
 
         val last = bylineBottom - dp(3)
-        val step = min(dp(if (compact) 57 else 71), (last - dp(6)) / (shown.size + 1))
+        val ratio = if (model.text.isBlank()) 1f else if (copy.body.isBlank()) .64f else .48f
+        val galleryHeight = if (hasImage) (byline * ratio).roundToInt().coerceAtLeast(0) else 0
+        val gap = if (model.photos.size > 1) dp(30) else dp(16)
+        val space = (last - galleryHeight + gap) / (shown.size + 1)
+        val step = minOf(dp(if (compact) 57 else 71), (last - dp(6)) / (shown.size + 1), max(dp(51), space))
         val face = min(dp(48), (step * .80f).roundToInt())
         val start = last - step * shown.size
         face(model, w - (side + face) / 2, start - (step + face) / 2, face)
         shown.forEachIndexed { i, view -> put(view, w - side, start + step * i, side, step) }
 
         val top = if (hasImage) {
-            val ratio = if (model.text.isBlank()) 1f else if (body.text.isBlank()) .64f else .48f
-            val photoHeight = min((byline * ratio).roundToInt(), byline)
+            val photoHeight = if (model.text.isBlank()) galleryHeight else
+                min(galleryHeight, max(byline / 3, start - (step + face) / 2 + gap))
             put(gallery, 0, 0, w, photoHeight)
             photoHeight + dp(if (compact) 2 else 9)
         } else if (short) dp(12) else if (model.text.length < 60 && !model.hasMore) {
@@ -330,25 +336,49 @@ internal class PostView(context: Context) : ViewGroup(context) {
         } else dp(if (compact) 24 else 39)
 
         val textBottom = byline - dp(if (short) 6 else 18)
-        val showButton = !short && textBottom - top > dp(100) &&
-            (model.hasMore || model.text.length > (if (hasImage) 40 else 100) || body.text.count { it == '\n' } >= 2)
         val buttonY = textBottom - dp(if (compact) 36 else 42)
-        val copyEnd = if (showButton) buttonY - dp(12) else textBottom
-        val space = copyEnd - top
-        val titleSize = min(if (compact) 22f else 29f, lineWidth / d / 9.8f)
-        val headline = lines(title, margin, top, lineWidth, titleSize.coerceAtLeast(17f),
-            if (short) 2 else 3, if (body.text.isEmpty()) space else (space * .67f).toInt())
-        val bodyTop = top + headline + dp(if (compact || hasImage) 10 else 18)
-        val bodyHeight = lines(body, margin, bodyTop, lineWidth, if (compact) 15f else 17f, 30, copyEnd - bodyTop)
-        val clipped = listOf(title, body).any { label ->
-            val layout = label.layout
-            label.text.isNotBlank() && (label !in cells || layout == null ||
-                (layout.lineCount > 0 && layout.getEllipsisCount(layout.lineCount - 1) > 0))
+        val titleSize = min(if (compact) 22f else 29f, lineWidth / d / 9.8f).coerceAtLeast(17f)
+        if (title.text.toString() != copy.headline) title.text = copy.headline
+        val budget = textBottom - top
+        val maxTitle = if (copy.body.isEmpty()) budget else min((budget * .54f).toInt(), budget - dp(84))
+        var headline = lines(title, margin, top, lineWidth, titleSize, if (short) 2 else 3, maxTitle)
+        var remainder = copy.body
+        // When a headline wraps on a narrow screen, reflow the overflow into
+        // the body instead of dropping it behind TextView's ellipsis.
+        val heading = title.layout
+        if (copy.headline.isNotEmpty() && (headline == 0 || (heading != null && heading.lineCount > 0 &&
+                heading.getEllipsisCount(heading.lineCount - 1) > 0))) {
+            val lastLine = (heading?.lineCount ?: 0) - 1
+            val stop = if (headline == 0 || lastLine < 0 || heading == null) 0 else titleBoundary(copy.headline,
+                heading.getLineStart(lastLine) + heading.getEllipsisStart(lastLine))
+            title.text = copy.headline.take(stop).trimEnd()
+            remainder = listOf(copy.headline.drop(stop).trimStart(), copy.body)
+                .filter(String::isNotBlank).joinToString("\n")
+            cells.remove(title)
+            headline = lines(title, margin, top, lineWidth, titleSize, 3, maxTitle)
         }
+        if (body.text.toString() != remainder) body.text = remainder
+        val bodyTop = top + headline + when {
+            headline == 0 -> 0
+            compact || hasImage -> dp(10)
+            else -> dp(18)
+        }
+        val bodySize = if (compact) 15f else 17f
+        body.font(bodySize)
+        // Measure the actual glyphs, paragraphs and line spacing before reserving a button.
+        val fits = remainder.isBlank() || (lineWidth > 0 && android.text.StaticLayout.Builder
+            .obtain(remainder, 0, remainder.length, body.paint, lineWidth)
+            .setIncludePad(false).setUseLineSpacingFromFallbacks(true)
+            .setLineSpacing(0f, body.lineSpacingMultiplier).setMaxLines(31)
+            .build().let { it.lineCount <= 30 && it.height <= textBottom - bodyTop })
+        val showButton = !short && (model.hasMore || !fits) && buttonY >= top + headline
+        val copyEnd = if (showButton) buttonY - dp(12) else textBottom
+        val bodyHeight = lines(body, margin, bodyTop, lineWidth, bodySize, 30, copyEnd - bodyTop)
         if (showButton) {
-            if (bodyHeight > 0 && (clipped || model.hasMore)) {
-                val y = min(bodyTop + bodyHeight, buttonY)
-                put(fade, margin, y - dp(38), lineWidth, dp(40))
+            if (bodyHeight > dp(30)) {
+                val y = bodyTop + bodyHeight
+                val band = min(dp(40), bodyHeight / 2)
+                put(fade, margin, y - band, lineWidth, band + dp(1))
             }
             val bw = min(dp(190), lineWidth)
             read.maxLines = 1

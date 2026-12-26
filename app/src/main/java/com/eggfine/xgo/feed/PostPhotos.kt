@@ -15,6 +15,19 @@ internal class PostImage(context: Context) : ImageView(context) {
     private var images: PostImages? = null
     private var cancel: (() -> Unit)? = null
     private var report: (Throwable) -> Unit = {}
+    private var backdrop: RenderNode? = null
+
+    fun fitInside(immersive: Boolean, footer: Int) {
+        scaleType = if (immersive) ScaleType.FIT_CENTER else ScaleType.CENTER_CROP
+        setPadding(0, 0, 0, footer)
+        if (immersive && backdrop == null) {
+            val radius = resources.displayMetrics.density * 18f
+            backdrop = RenderNode("Photo backdrop").apply {
+                setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
+                alpha = .32f
+            }
+        }
+    }
 
     fun bind(url: String?, loader: PostImages, onFailure: (Throwable) -> Unit) {
         report = onFailure
@@ -33,7 +46,39 @@ internal class PostImage(context: Context) : ImageView(context) {
     private fun clear() {
         runCatching { cancel?.invoke() }.onFailure(report)
         cancel = null
+        backdrop?.discardDisplayList()
         setImageDrawable(null)
+    }
+
+    // The actual image always fits. Only the dim backdrop bleeds into the
+    // letterbox. It uses the same drawable and never starts a second request.
+    override fun onDraw(canvas: Canvas) {
+        val source = drawable
+        val node = backdrop
+        if (node != null && source != null && scaleType == ScaleType.FIT_CENTER && canvas.isHardwareAccelerated &&
+            width > 0 && height > 0 && !source.bounds.isEmpty) {
+            if (!node.hasDisplayList() || node.width != width || node.height != height) {
+                val dw = source.bounds.width()
+                val dh = source.bounds.height()
+                val scale = max(width.toFloat() / dw, height.toFloat() / dh)
+                node.setPosition(0, 0, width, height)
+                val drawing = node.beginRecording()
+                try {
+                    drawing.translate((width - dw * scale) / 2, (height - dh * scale) / 2)
+                    drawing.scale(scale, scale)
+                    source.draw(drawing)
+                } finally {
+                    node.endRecording()
+                }
+            }
+            canvas.drawRenderNode(node)
+        }
+        super.onDraw(canvas)
+    }
+
+    override fun setImageDrawable(drawable: android.graphics.drawable.Drawable?) {
+        backdrop?.discardDisplayList()
+        super.setImageDrawable(drawable)
     }
 
     override fun onAttachedToWindow() {
@@ -83,7 +128,8 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
         while (childCount > photos.size) removeViewAt(childCount - 1)
         photos.forEachIndexed { position, photo ->
             val image = getChildAt(position) as? PostImage ?: PostImage(context).also { addView(it) }
-            image.scaleType = ImageView.ScaleType.CENTER_CROP
+            val footer = if (!page) 0 else ((if (photos.size > 1) 30 else 16) * density).roundToInt()
+            image.fitInside(page, footer)
             image.bind(photo.url, loader, report)
         }
         describe()
@@ -190,16 +236,16 @@ internal class PostPhotos(context: Context) : ViewGroup(context) {
         super.dispatchDraw(canvas)
         if (page) {
             ink.color = Color.BLACK
-            ink.shader = LinearGradient(0f, height * .46f, 0f, height.toFloat(),
-                intArrayOf(0, 0x40000000, 0xd0000000.toInt(), Color.BLACK),
-                floatArrayOf(0f, .38f, .78f, 1f), Shader.TileMode.CLAMP)
-            canvas.drawRect(0f, height * .46f, width.toFloat(), height.toFloat(), ink)
+            val edge = (height - (if (childCount > 1) 30 else 16) * density).coerceAtLeast(0f)
+            if (edge >= height) return
+            ink.shader = LinearGradient(0f, edge, 0f, height.toFloat(), 0, Color.BLACK, Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, edge, width.toFloat(), height.toFloat(), ink)
             ink.shader = null
         }
         if (childCount <= 1) return
         ink.color = 0x80000000.toInt()
         val x = width - 27 * density
-        val y = 19 * density
+        val y = if (page) height - 15 * density else 19 * density
         canvas.drawRoundRect(x - 18 * density, y - 10 * density, x + 18 * density, y + 10 * density,
             10 * density, 10 * density, ink)
         ink.textAlign = Paint.Align.CENTER

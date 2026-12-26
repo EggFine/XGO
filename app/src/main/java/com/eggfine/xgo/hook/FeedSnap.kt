@@ -1,5 +1,6 @@
 package com.eggfine.xgo.hook
 
+import com.eggfine.xgo.pageBottomInset
 import com.eggfine.xgo.pageSnapOffset
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
@@ -29,6 +30,7 @@ internal class FeedSnap(host: HostCompose) {
     private val begin = composerType.getMethod("n0", Integer.TYPE)
     private val end = composerType.getMethod("u", java.lang.Boolean.TYPE)
     private val cache = WeakHashMap<Any, WeakReference<Any>>()
+    private val insets = HomeInsets(host)
 
     init {
         check(start.toString() == "Start" && provider.isInterface)
@@ -64,14 +66,55 @@ internal class FeedSnap(host: HostCompose) {
         return snap
     }
 
-    fun behavior(state: Any?, composer: Any?): Any {
+    fun configure(args: Array<Any?>) {
+        val state = args[0]
+        val composer = args[6]
         check(stateType.isInstance(state) && composerType.isInstance(composer))
         val snap = forList(checkNotNull(state))
         begin.call(composer, 0x58474f11)
-        return try {
-            checkNotNull(remember.call(null, snap, composer))
+        try {
+            args[1] = insets.wrap(checkNotNull(args[1]), checkNotNull(composer))
+            args[2] = checkNotNull(remember.call(null, snap, composer))
         } finally {
             end.call(composer, false)
         }
+    }
+}
+
+/** The padding getters are evaluated at measurement time as X hides and reveals its bars. */
+private class HomeInsets(host: HostCompose) {
+    private val padding = host.type("androidx.compose.foundation.layout.a3")
+    private val bottom = padding.getMethod("a")
+    private val bar = host.type("com.x.ui.common.g4").getMethod(
+        "b", java.lang.Float.TYPE, Integer.TYPE, Integer.TYPE, host.type("androidx.compose.runtime.Composer"),
+    )
+    private val allowance = host.type("com.x.ui.common.y4").getField("c").getFloat(null)
+    private val wrappers = WeakHashMap<Any, Padding>()
+    private class Padding(base: Any, proxy: Any) {
+        val base = WeakReference(base)
+        val proxy = WeakReference(proxy)
+    }
+
+    init {
+        check(padding.isInterface && bottom.returnType == java.lang.Float.TYPE)
+        check(padding.isAssignableFrom(bar.returnType) && allowance.isFinite() && allowance > 0f)
+    }
+
+    fun wrap(original: Any, composer: Any): Any {
+        // Ask X for the same bottom insets without the optional FAB contribution.
+        val base = checkNotNull(bar.call(null, 0f, 6, 0, composer))
+        return withNavigation(original, base)
+    }
+
+    @Synchronized
+    private fun withNavigation(original: Any, base: Any): Any {
+        wrappers[original]?.takeIf { it.base.get() === base }?.proxy?.get()?.let { return it }
+        val proxy = hostProxy(padding) { method, args ->
+            val value = method.call(original, *args)
+            if (method == bottom) pageBottomInset(value as Float, bottom.call(base) as Float, allowance)
+            else value
+        }
+        wrappers[original] = Padding(base, proxy)
+        return proxy
     }
 }
