@@ -54,6 +54,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
     private var style = FeedStyle.ORIGINAL
     private var dark = false
     private var pageHeight = 0
+    private var navigationHandle = false
     private var copy = Copy("", "")
     private var listener: PostEvents? = null
     private var onFailure: (Throwable) -> Unit = {}
@@ -86,17 +87,27 @@ internal class PostView(context: Context) : ViewGroup(context) {
     }
 
     fun bind(model: Post, mode: FeedStyle, night: Boolean, height: Int, images: PostImages,
-             events: PostEvents, report: (Throwable) -> Unit = {}) {
+             events: PostEvents, report: (Throwable) -> Unit = {}, hasNavigation: Boolean = false) {
         listener = events
         onFailure = report
-        if (model == post && style == mode && dark == night && pageHeight == height) return
+        if (model == post && style == mode && dark == night && pageHeight == height &&
+            navigationHandle == hasNavigation) return
         post = model
         style = mode
         dark = night
         pageHeight = height
+        navigationHandle = hasNavigation
+        val video = rail && model.videoAspect != null
+        // Leave unoccupied pixels to the player underneath the overlay.
+        isClickable = !video
+        body.setOnClickListener(if (video) OnClickListener { fire(Action.OPEN) } else null)
+        body.isClickable = video
         val picture = model.photos.isNotEmpty()
         val paper = if (dark) 0xff1a1e22.toInt() else Color.WHITE
         background = when {
+            video -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+                0x44000000, 0, 0, 0, 0, 0x12000000, 0x4a000000, 0xb3000000.toInt(), 0xdd000000.toInt(),
+            ))
             rail && picture -> Color.BLACK.toDrawable()
             rail -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0xff202020.toInt(), 0xff202020.toInt(), 0xff131313.toInt()))
@@ -110,9 +121,10 @@ internal class PostView(context: Context) : ViewGroup(context) {
         gallery.clipToOutline = !rail && !grid
         gallery.bind(model, images, rail, report)
         copy = splitText(model.text)
-        body.ellipsize = if (rail) null else TextUtils.TruncateAt.END
+        body.ellipsize = if (rail && !video) null else TextUtils.TruncateAt.END
         title.text = if (grid && picture) model.text.substringBefore('\n') else copy.headline
         body.text = when {
+            video -> model.text.trim()
             grid && picture -> ""
             rail -> copy.body
             else -> copy.body.replace("\n\n", "\n")
@@ -120,7 +132,11 @@ internal class PostView(context: Context) : ViewGroup(context) {
         title.setTextColor(ink)
         body.setTextColor(if (rail) 0xffeeeeee.toInt() else if (dark) 0xffcbd2da.toInt() else 0xff46505a.toInt())
         title.setLineSpacing(0f, if (rail) 1.15f else 1.09f)
-        body.setLineSpacing(0f, if (rail) 1.34f else 1.21f)
+        body.setLineSpacing(0f, if (video) 1.12f else if (rail) 1.34f else 1.21f)
+        for (label in listOf(author, body, timestamp)) {
+            if (video) label.setShadowLayer(2f * d, 0f, .5f * d, 0x99000000.toInt())
+            else label.setShadowLayer(0f, 0f, 0f, 0)
+        }
         title.letterSpacing = if (rail) .012f else 0f
         body.letterSpacing = if (rail) .024f else 0f
         localeText(model)
@@ -216,7 +232,8 @@ internal class PostView(context: Context) : ViewGroup(context) {
                     bounded -> MeasureSpec.getSize(heightMeasureSpec)
                     else -> resources.displayMetrics.heightPixels - dp(156)
                 }
-                page(model, contentWidth, viewport)
+                if (model.videoAspect != null) videoPage(model, contentWidth, viewport)
+                else page(model, contentWidth, viewport)
                 viewport
             }
             grid -> tile(model, contentWidth)
@@ -288,6 +305,26 @@ internal class PostView(context: Context) : ViewGroup(context) {
         return y + dp(45)
     }
 
+    /** Reserve the lower edge for X's native playback / seek controls. */
+    private fun videoPage(model: Post, w: Int, h: Int) {
+        val compact = h < dp(490)
+        val edge = dp(16)
+        val side = dp(if (compact) 54 else 64)
+        val textWidth = w - side - edge - dp(10)
+        val bottom = h - dp(if (compact) 36 else 50)
+        val step = min(dp(72), (bottom - dp(50)) / (shown.size + 1))
+        val diameter = min(dp(46), (step * .78f).roundToInt())
+        val start = bottom - step * shown.size
+        face(model, w - (side + diameter) / 2, start - (step + diameter) / 2, diameter)
+        shown.forEachIndexed { index, view -> put(view, w - side, start + step * index, side, step) }
+        val caption = lines(body, edge, 0, textWidth, if (compact) 14f else 15.5f, if (compact) 2 else 3)
+        if (caption > 0) put(body, edge, bottom - caption, textWidth, caption)
+        val byline = bottom - caption - dp(if (caption > 0) 35 else 27)
+        author.font(if (compact) 16f else 18f)
+        author.maxLines = 1
+        put(author, edge, byline, textWidth, dp(28))
+    }
+
     /** Pure text and photography use different vertical anchors, sharing a fixed action rail. */
     private fun page(model: Post, w: Int, h: Int) {
         val hasImage = model.photos.isNotEmpty()
@@ -331,9 +368,15 @@ internal class PostView(context: Context) : ViewGroup(context) {
                 min(galleryHeight, max(byline / 3, start - (step + face) / 2 + gap))
             put(gallery, 0, 0, w, photoHeight)
             photoHeight + dp(if (compact) 2 else 9)
-        } else if (short) dp(12) else if (model.text.length < 60 && !model.hasMore) {
-            (h * .22f).roundToInt()
-        } else dp(if (compact) 24 else 39)
+        } else {
+            val topInset = when {
+                navigationHandle -> dp(54)
+                short -> dp(12)
+                compact -> dp(24)
+                else -> dp(39)
+            }
+            if (model.text.length < 60 && !model.hasMore) max(topInset, (h * .22f).roundToInt()) else topInset
+        }
 
         val textBottom = byline - dp(if (short) 6 else 18)
         val buttonY = textBottom - dp(if (compact) 36 else 42)

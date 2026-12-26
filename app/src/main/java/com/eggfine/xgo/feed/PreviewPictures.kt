@@ -17,7 +17,8 @@ internal object PreviewPictures : PostImages {
     }
 }
 
-private class Horizon(private val scene: Int) : Drawable() {
+internal class Horizon(private val scene: Int) : Drawable() {
+    var phase: Float? = null
     override fun getIntrinsicWidth() = 900
     override fun getIntrinsicHeight() = 810
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -40,7 +41,8 @@ private class Horizon(private val scene: Int) : Drawable() {
                 canvas.drawCircle(rnd.nextFloat() * 900, rnd.nextFloat() * 230, rnd.nextFloat() * 1.65f, p)
             }
             val x = listOf(603f, 293f, 428f, 534f)[scene % 4]
-            val y = if (scene % 2 == 0) 280f else 215f
+            val time = phase?.times(2f * PI.toFloat())
+            val y = if (time != null) 280f + 22f * sin(time) else if (scene % 2 == 0) 280f else 215f
             p.shader = RadialGradient(x, y, 210f, 0x88ffe5b7.toInt(), 0x00ffd099, Shader.TileMode.CLAMP)
             canvas.drawCircle(x, y, 210f, p)
             p.shader = null
@@ -64,12 +66,24 @@ private class Horizon(private val scene: Int) : Drawable() {
             canvas.drawRect(0f, 497f, 900f, 810f, p)
             p.shader = null
             repeat(560) {
-                val px = rnd.nextFloat() * 970 - 65
-                val py = 497f + rnd.nextFloat() * 312
+                val px = rnd.nextFloat() * 970 - 65 + if (time == null) 0f else 9f * sin(time * 3 + it * .72f)
+                val py = 497f + rnd.nextFloat() * 312 + if (time == null) 0f else 2f * cos(it + time * 4)
                 p.color = if (abs(px - x) < 38f + rnd.nextFloat() * 65f) 0x9dffe8bd.toInt() else 0x2806182b
                 canvas.drawRect(px, py, px + rnd.nextFloat() * 86f, py + rnd.nextFloat() * 2.8f, p)
             }
-            canvas.translate(if (x > 460) 281f else 628f, 561f)
+            if (time != null) {
+                p.color = 0xff231d31.toInt()
+                p.strokeWidth = 1.25f
+                repeat(7) { i ->
+                    val bx = 250f + 550 * ((phase!! + i * .035f) % 1f)
+                    val by = 197f + 24 * cos(i * .8f + time)
+                    val dy = 3.4f * sin(time * 8 + i)
+                    canvas.drawLine(bx - 6, by - dy, bx, by + 1, p)
+                    canvas.drawLine(bx, by + 1, bx + 6, by - dy, p)
+                }
+                canvas.translate(410f - 68f * cos(time), 550f + 2f * sin(time * 5))
+                canvas.rotate(2.5f * sin(time * 4))
+            } else canvas.translate(if (x > 460) 281f else 628f, 561f)
             p.color = 0xff0f202b.toInt()
             canvas.drawPath(Path().apply {
                 moveTo(-45f, 0f); lineTo(41f, 0f); lineTo(25f, 12f); lineTo(-32f, 10f); close()

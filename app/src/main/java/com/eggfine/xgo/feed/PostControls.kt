@@ -112,6 +112,7 @@ internal class PostControl @JvmOverloads constructor(context: Context, val actio
         val cy = if (vertical) (height - label - gap) / 2f else height / 2f
         canvas.withTranslation(cx - side / 2f, cy - side / 2f) {
             canvas.scale(side / 24, side / 24)
+            if (vertical) paint.setShadowLayer(2f, 0f, .8f, 0x78000000)
             paint.style = if ((vertical || isSelected) && action != Action.REPOST) Paint.Style.FILL_AND_STROKE
                 else Paint.Style.STROKE
             paint.color = when {
@@ -122,6 +123,7 @@ internal class PostControl @JvmOverloads constructor(context: Context, val actio
             }
             paint.strokeWidth = if (vertical) .7f else 1.85f
             canvas.drawPath(icon, paint)
+            paint.clearShadowLayer()
             if (action == Action.REPLY && vertical) {
                 paint.color = 0xff272727.toInt()
                 paint.style = Paint.Style.FILL
@@ -132,6 +134,8 @@ internal class PostControl @JvmOverloads constructor(context: Context, val actio
         paint.color = color
         val x = if (vertical) cx else cx + side / 2 + gap + text / 2
         val y = if (vertical) cy + side / 2 + gap + label / 2 else cy
+        if (vertical) paint.setShadowLayer(2f * density, 0f, density, 0x99000000.toInt())
         canvas.drawText(value, x, y - (paint.ascent() + paint.descent()) / 2, paint)
+        paint.clearShadowLayer()
     }
 }

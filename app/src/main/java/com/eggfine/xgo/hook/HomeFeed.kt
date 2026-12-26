@@ -2,6 +2,7 @@ package com.eggfine.xgo.hook
 
 import com.eggfine.xgo.FeedSlot
 import com.eggfine.xgo.FeedStyle
+import com.eggfine.xgo.feed.FeedNavigation
 import com.eggfine.xgo.plan
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
@@ -29,7 +30,11 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
     private val pager = if (style == FeedStyle.PAGES) FeedSnap(host) else null
     private val reported = AtomicBoolean()
     private val fallback = AtomicBoolean()
-    private val wrappers = WeakHashMap<Any, WeakReference<Any>>()
+    private class Cached(block: Any, owner: FeedNavigation?) {
+        val wrapper = WeakReference(block)
+        val navigation = WeakReference(owner)
+    }
+    private val wrappers = WeakHashMap<Any, Cached>()
 
     init {
         check(style != FeedStyle.ORIGINAL)
@@ -50,6 +55,9 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
             if (fallback.compareAndSet(false, true)) log("event=feed_fallback reason=${t.javaClass.simpleName}")
         }
         renderer.install(module, log, ::report)
+        val chrome = if (pager != null) runCatching {
+            HomeChrome(host, ::report).also { it.install(module) }
+        }.onFailure { log("event=feed_controls_skipped reason=${it.javaClass.simpleName}") }.getOrNull() else null
         module.hook(list).setId("xgo.feed.home")
             .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
             .intercept { chain ->
@@ -59,7 +67,7 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
                 }
                 val args = runCatching {
                     chain.args.toTypedArray().also { a ->
-                        a[3] = wrapped(checkNotNull(block), log, ::report)
+                        a[3] = wrapped(checkNotNull(block), chrome?.forList(a[0]), log, ::report)
                         pager?.configure(a)
                     }
                 }.onFailure(::report).getOrNull()
@@ -71,8 +79,8 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
     // A fresh lambda on every recomposition invalidates the host's lazy item provider.
     // Neither the callbacks nor the backing list should be retained after the host drops them.
     @Synchronized
-    private fun wrapped(block: Any, log: (String) -> Unit, report: (Throwable) -> Unit): Any {
-        wrappers[block]?.get()?.let { return it }
+    private fun wrapped(block: Any, navigation: FeedNavigation?, log: (String) -> Unit, report: (Throwable) -> Unit): Any {
+        wrappers[block]?.takeIf { it.navigation.get() === navigation }?.wrapper?.get()?.let { return it }
         val wrapper = hostProxy(list.parameterTypes[3]) { _, params ->
             val target = checkNotNull(params[0])
             val events = ArrayList<Emission>()
@@ -88,12 +96,12 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
                 report(e)
                 return@hostProxy host.click.call(block, target)
             }
-            val output = runCatching { decorate(events, report) }.onFailure(report).getOrDefault(events)
+            val output = runCatching { decorate(events, navigation, report) }.onFailure(report).getOrDefault(events)
             if (output !== events && reported.compareAndSet(false, true)) log("event=feed_rendered style=$style")
             output.forEach { it.method.call(target, *it.args) }
             result
         }
-        wrappers[block] = WeakReference(wrapper)
+        wrappers[block] = Cached(wrapper, navigation)
         return wrapper
     }
 
@@ -101,7 +109,7 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
         fun replacing(content: Any) = Emission(method, arrayOf(args[0], args[1], content))
     }
 
-    private fun decorate(events: List<Emission>, report: (Throwable) -> Unit): List<Emission> {
+    private fun decorate(events: List<Emission>, navigation: FeedNavigation?, report: (Throwable) -> Unit): List<Emission> {
         val posts = BooleanArray(events.size) { i ->
             val call = events[i]
             call.method == item && key.isInstance(call.args[0]) &&
@@ -114,7 +122,7 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
             when (slots[index]) {
                 FeedSlot.NATIVE -> call
                 FeedSlot.COMPANION -> call.replacing(renderer.empty)
-                FeedSlot.CARD -> call.replacing(renderer.row(call.args, null, report))
+                FeedSlot.CARD -> call.replacing(renderer.row(call.args, null, report, navigation))
                 FeedSlot.PAIR -> call.replacing(renderer.row(call.args, events[index + 1].args, report))
             }
         }

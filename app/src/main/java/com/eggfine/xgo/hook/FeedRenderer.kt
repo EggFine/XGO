@@ -1,6 +1,8 @@
 package com.eggfine.xgo.hook
 
 import com.eggfine.xgo.FeedStyle
+import com.eggfine.xgo.feed.FeedNavigation
+import com.eggfine.xgo.feed.NavigationHandle
 import com.eggfine.xgo.feed.PostView
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
@@ -46,6 +48,11 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val column = checkNotNull(type(layout + "d0").getField("a").get(null))
     private val row = if (style == FeedStyle.GRID) type(layout + "l3").getField("a").get(null) else null
     private val pageHeight = if (style == FeedStyle.PAGES) type(foundation + "lazy.g").getField("b") else null
+    private val pageWidth = pageHeight?.declaringClass?.getField("a")
+    private val box = if (pageHeight != null) {
+        val origin = type(ui + "b").getField("a").get(null)
+        type(layout + "u").getMethod("c", type(ui + "d"), bool).call(null, origin, false)
+    } else null
     private val stateValue = pageHeight?.let { type(runtime + "o3").getMethod("getValue") }
     private val heightIn = pageHeight?.let { type(layout + "s3").getMethod("j", modifier, float, float) }
     private val localDensity = pageHeight?.let { type(ui + "platform.s1").getField("e").get(null) }
@@ -58,14 +65,19 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
     private val item = host.target(UiSite.FEED_ITEM)
     private val adapter = PostAdapter(host)
     private val images = TimelineImages(host)
-    private data class Frame(val height: Int, val dark: Boolean, val pageDp: Float)
+    private data class Frame(
+        val width: Int, val height: Int, val dark: Boolean, val pageDp: Float, val hasNavigation: Boolean,
+    )
 
     init {
         host.requireBridge()
         check(modifier.isInstance(plain) && f3.isAssignableFrom(post) && f2.isAssignableFrom(lambda))
         check(measurePolicy.isInstance(column))
         if (style == FeedStyle.GRID) check(measurePolicy.isInstance(row))
-        if (pageHeight != null) check(checkNotNull(stateValue).declaringClass.isAssignableFrom(pageHeight.type))
+        if (pageHeight != null) {
+            check(checkNotNull(stateValue).declaringClass.isAssignableFrom(pageHeight.type))
+            check(pageWidth?.type == pageHeight.type && measurePolicy.isInstance(box))
+        }
         check(listOf(width, padding, background).all { it.returnType == modifier })
         check(light.type == bool && read.parameterTypes[0].isInstance(palette))
         check(read.parameterTypes[0].isInstance(marker))
@@ -74,6 +86,9 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
 
     fun install(module: XposedModule, log: (String) -> Unit, report: (Throwable) -> Unit) {
         val reported = AtomicBoolean()
+        val video = if (style == FeedStyle.PAGES) runCatching { HostVideo(host) }
+            .onFailure { log("event=video_skipped reason=${it.javaClass.simpleName}") }.getOrNull() else null
+        val videoReported = AtomicBoolean()
         module.hook(item).setId("xgo.feed.post")
             .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
             .intercept { chain ->
@@ -82,11 +97,29 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
                 val c = chain.getArg(6) ?: return@intercept chain.proceed()
                 val frame = runCatching { read.call(c, marker) as? Frame }
                     .onFailure(report).getOrNull() ?: return@intercept chain.proceed()
-                val (model, events) = runCatching { adapter.bind(checkNotNull(state)) }
+                val (model, events) = runCatching { adapter.bind(checkNotNull(state), video) }
                     .onFailure(report).getOrNull() ?: return@intercept chain.proceed()
                 if (reported.compareAndSet(false, true)) log("event=post_layout style=$style")
-                host.render(c, chain.getArg(3), { PostView(it) }) { view ->
-                    (view as PostView).bind(model, style, frame.dark, frame.height, images, events, report)
+                fun chrome(parent: Any, mod: Any?) {
+                    host.render(parent, mod, { PostView(it) }) { view ->
+                        (view as PostView).bind(model, style, frame.dark, frame.height, images, events, report,
+                            frame.hasNavigation)
+                    }
+                }
+                val ratio = model.videoAspect
+                if (ratio == null) chrome(c, chain.getArg(3))
+                else {
+                    val playback = runCatching {
+                        checkNotNull(video).prepare(checkNotNull(state), ratio, frame.width, frame.height)
+                    }.onFailure(report).getOrNull() ?: return@intercept chain.proceed()
+                    val mod = chain.getArg(3) ?: plain
+                    val page = heightIn!!.call(null, width.call(null, mod, 1f), frame.pageDp, frame.pageDp)
+                    val backdrop = checkNotNull(background.call(null, 0xff000000L shl 32, page))
+                    layout(c, backdrop, checkNotNull(box), 0x58474f30) { parent ->
+                        playback(parent)
+                        chrome(parent, plain)
+                    }
+                    if (videoReported.compareAndSet(false, true)) log("event=post_video_layout")
                 }
                 null
             }
@@ -112,7 +145,8 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
         node.call(null, mod, content(key, children), policy, composer, 1)
     }
 
-    fun row(first: Array<out Any?>, second: Array<out Any?>?, report: (Throwable) -> Unit): Any =
+    fun row(first: Array<out Any?>, second: Array<out Any?>?, report: (Throwable) -> Unit,
+            navigation: FeedNavigation? = null): Any =
         hostProxy(f3) { _, args ->
             val scope = checkNotNull(args[0])
             val composer = checkNotNull(args[1])
@@ -124,18 +158,21 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
                 }
                 val scale = if (density != null) density.call(read.call(composer, localDensity)) as Float else 1f
                 check(scale.isFinite() && scale > 0f)
-                Frame(height, !light.getBoolean(colors), height / scale)
+                val pixels = if (pageWidth == null) 0 else
+                    (checkNotNull(stateValue).call(pageWidth.get(scope)) as Number).toInt()
+                Frame(pixels, height, !light.getBoolean(colors), height / scale, navigation != null)
             }.getOrElse {
                 report(it)
                 invoke.call(first[2], *args)
                 if (second != null) invoke.call(second[2], *args)
                 return@hostProxy unit
             }
-            draw(first, second, scope, composer, frame)
+            draw(first, second, scope, composer, frame, navigation)
             unit
         }
 
-    private fun draw(first: Array<out Any?>, second: Array<out Any?>?, scope: Any, c: Any, frame: Frame) {
+    private fun draw(first: Array<out Any?>, second: Array<out Any?>?, scope: Any, c: Any, frame: Frame,
+                     navigation: FeedNavigation?) {
         val fill = width.call(null, plain, 1f)
         val full = if (heightIn != null) {
             // Keep the timeline surface transparent. Only PostView owns a black
@@ -175,7 +212,14 @@ internal class FeedRenderer(private val host: HostCompose, private val style: Fe
                 FeedStyle.READER -> padding.call(null, full, 10f, 5f)
                 else -> padding.call(null, full, 9f, 4f)
             }
-            layout(c, checkNotNull(padded), column, 0x58474f28) { post(first, it) }
+            if (navigation == null) {
+                layout(c, checkNotNull(padded), column, 0x58474f28) { post(first, it) }
+            } else {
+                layout(c, checkNotNull(padded), checkNotNull(box), 0x58474f31) { parent ->
+                    layout(parent, plain, column, 0x58474f32) { post(first, it) }
+                    host.render(parent, plain, { NavigationHandle(it) }) { (it as NavigationHandle).bind(navigation) }
+                }
+            }
         }
     }
 }

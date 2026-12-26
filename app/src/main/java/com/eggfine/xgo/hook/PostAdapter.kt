@@ -106,8 +106,8 @@ internal class PostAdapter(private val host: HostCompose) {
 
     fun accepts(candidate: Any?) = state.isInstance(candidate)
 
-    /** Leave locked media, videos, ads, notices, polls and quote chains in X's renderer. */
-    fun bind(value: Any): Pair<Post, PostEvents>? {
+    /** Leave protected media, ads, notices, polls and quote chains in X's renderer. */
+    fun bind(value: Any, video: HostVideo? = null): Pair<Post, PostEvents>? {
         if (nativeOnly.any { it.get(value) != null }) return null
         val user = author.get(value) ?: return null
         val regularMedia = media.get(value)
@@ -117,7 +117,10 @@ internal class PostAdapter(private val host: HostCompose) {
             if (protection != null && (covered.get(protection) as Collection<*>).isNotEmpty()) return null
             images.get(regularMedia) as List<*>
         }
-        val photos = originals.map {
+        val clip = if (video != null && regularMedia != null && originals.size == 1) {
+            video.aspect(regularMedia, originals.single())
+        } else null
+        val photos = if (clip != null) emptyList() else originals.map {
             if (!photo.isInstance(it)) return null
             if (!available.getBoolean(availability.get(it) ?: return null)) return null
             val restriction = warning.get(it)
@@ -128,8 +131,8 @@ internal class PostAdapter(private val host: HostCompose) {
         }
         val bounds = range.get(value)
         val copy = displayText(text.get(value) as? String ?: "", bounds?.let(start::getInt),
-            bounds?.let(end::getInt), photos.isNotEmpty())
-        if (photos.isEmpty() && copy.isBlank()) return null
+            bounds?.let(end::getInt), originals.isNotEmpty())
+        if (photos.isEmpty() && clip == null && copy.isBlank()) return null
         val buttons = bar.get(value)
         val selected = mutableMapOf<Action, Any>()
         val counters = mutableMapOf<Action, Counter>()
@@ -144,7 +147,7 @@ internal class PostAdapter(private val host: HostCompose) {
         val post = Post(
             number.getLong(id.get(value)), (name.call(user) as? String).orEmpty().ifBlank { screenName },
             screenName, avatar.call(user) as? String, instant.get(value)?.let { millis.call(it) as Long } ?: 0,
-            copy, more.getBoolean(value), photos, counters,
+            copy, more.getBoolean(value), photos, counters, clip,
         )
         val events = sink.get(value) ?: return null
         val interactions = buttons?.let(send::get)

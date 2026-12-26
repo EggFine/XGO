@@ -153,16 +153,30 @@ private fun OriginalPreview() {
     }
 }
 
+private class PreviewNavigation : FeedNavigation {
+    override var visible by mutableStateOf(false)
+        private set
+    override fun toggle() { visible = !visible }
+    override fun attach(button: NavigationHandle) = Unit
+    override fun detach(button: NavigationHandle) = Unit
+    override fun onFrame(button: NavigationHandle) = Unit
+}
+
 @Composable
 private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts: List<Post>, close: () -> Unit) {
     val pages = mode == FeedStyle.PAGES
     val grid = mode == FeedStyle.GRID
+    val navigation = remember { PreviewNavigation() }
+    val feed = remember(pages, posts) {
+        if (pages) listOf(posts[2].copy(id = 100L, photos = emptyList(), videoAspect = 9f / 16f)) + posts
+        else posts
+    }
     var detail by remember { mutableStateOf<Post?>(null) }
     Dialog(onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val bg = if (pages) Color(0xff171717) else Shadow.colors.canvas
         Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
+            if (!pages || navigation.visible) Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GlyphButton(Glyph.BACK, R.string.back_to_features, close)
                 ShadowText(mode.title.text(language), style = Shadow.type.body, color = if (pages) Color.White else Shadow.colors.ink)
@@ -187,14 +201,14 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
                 contentPadding = PaddingValues(if (pages) 0.dp else 9.dp),
                 verticalArrangement = Arrangement.spacedBy(if (pages) 0.dp else 8.dp),
             ) {
-                items(if (grid) posts.size / 2 else posts.size) { i ->
+                items(if (grid) feed.size / 2 else feed.size) { i ->
                     val size = if (pages) Modifier.fillParentMaxSize() else Modifier.fillMaxWidth()
                     Row(size, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         repeat(if (grid) 2 else 1) { col ->
-                            val post = posts[if (grid) (2*i + col + 1) % posts.size else i]
+                            val post = feed[if (grid) (2*i + col + 1) % feed.size else i]
                             SampleView(post, mode, dark, Modifier.weight(1f).then(
                                 if (pages) Modifier.fillMaxHeight() else Modifier
-                            )) { detail = post }
+                            ), if (pages) navigation else null) { detail = post }
                         }
                     }
                 }
@@ -216,19 +230,30 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
 }
 
 @Composable
-private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Modifier, open: () -> Unit) {
+private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Modifier,
+                       navigation: FeedNavigation? = null, open: () -> Unit) {
     var sample by remember(post) { mutableStateOf(post) }
-    AndroidView(
-        factory = { PostView(it) }, modifier = modifier,
-        update = { view ->
-            view.bind(sample, mode, dark, 0, PreviewPictures, PostEvents { action, _, _ ->
-                val counter = sample.counters[action]
-                if (action in listOf(Action.LIKE, Action.BOOKMARK, Action.REPOST) && counter != null) {
-                    val changed = counter.copy(active = !counter.active,
-                        value = counter.value?.plus(if (counter.active) -1 else 1))
-                    sample = sample.copy(counters = sample.counters + (action to changed))
-                } else open()
-            })
-        },
-    )
+    Box(modifier, propagateMinConstraints = false) {
+        if (post.videoAspect != null) AndroidView(factory = { PreviewClip(it) }, modifier = Modifier.matchParentSize())
+        AndroidView(
+            factory = { PostView(it) },
+            modifier = if (mode == FeedStyle.PAGES) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+            update = { view ->
+                view.bind(sample, mode, dark, 0, PreviewPictures, PostEvents { action, _, _ ->
+                    val counter = sample.counters[action]
+                    if (action in listOf(Action.LIKE, Action.BOOKMARK, Action.REPOST) && counter != null) {
+                        val changed = counter.copy(active = !counter.active,
+                            value = counter.value?.plus(if (counter.active) -1 else 1))
+                        sample = sample.copy(counters = sample.counters + (action to changed))
+                    } else open()
+                }, hasNavigation = navigation != null)
+            },
+        )
+        if (navigation != null) {
+            AndroidView(factory = { NavigationHandle(it) }, modifier = Modifier.size(50.dp)) {
+                it.bind(navigation)
+                it.update(navigation.visible)
+            }
+        }
+    }
 }

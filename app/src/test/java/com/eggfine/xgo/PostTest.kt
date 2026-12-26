@@ -5,6 +5,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PostTest {
+    @Test fun portraitVideoFillsTheScreenWithoutCuttingOffLandscapeFootage() {
+        assertTrue(cropVideo(9f / 16, 1220f / 2421))
+        assertTrue(cropVideo(9f / 16, 1220f / 1906))
+        assertFalse(cropVideo(16f / 9, 1220f / 2421))
+        assertFalse(cropVideo(1f, 1220f / 2421))
+        assertFalse(cropVideo(1f / 5, 1220f / 2421))
+        assertFalse(cropVideo(Float.NaN, .5f))
+        assertFalse(cropVideo(.6f, Float.POSITIVE_INFINITY))
+    }
+
+    @Test fun navigationUsesTheMeasuredHeightAndSkipsUninitializedControllers() {
+        for (limit in listOf(-Float.MAX_VALUE, 0f, Float.NaN, Float.NEGATIVE_INFINITY, 1f)) {
+            assertNull(navigationOffset(limit, false))
+            assertNull(navigationOffset(limit, true))
+        }
+        assertEquals(-331f, navigationOffset(-331f, false))
+        assertEquals(0f, navigationOffset(-331f, true))
+        assertEquals(-228f, navigationOffset(-228f, false))
+    }
+
     @Test fun aVersionIsNotAPeriodAndIsNeverSplitBetweenHeadingAndBody() {
         val text = "突发！Claude Opus5.6 已发布，支持更多语言并提供更详细的示例。"
         val copy = splitText(text)

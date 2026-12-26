@@ -32,6 +32,10 @@ internal enum class UiSite(val owner: String, val member: String, vararg types: 
         "com.x.urt.scroll.y", BOOL, "androidx.compose.foundation.layout.a3", MODIFIER, BOOL,
         "com.x.urt.f4", COMPOSER, INT, INT,
     ),
+    HOME_SCROLL(
+        "com.x.ui.common.glass.u", "a",
+        "androidx.compose.foundation.lazy.q0", "androidx.compose.material3.ve", COMPOSER, INT,
+    ),
     ANDROID_VIEW(
         "androidx.compose.ui.viewinterop.g", "a",
         F1, MODIFIER, F1, COMPOSER, INT, INT,

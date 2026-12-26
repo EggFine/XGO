@@ -27,7 +27,7 @@ XGO is an LSPosed module for customizing X (Twitter) on Android. Customize the H
 
 ## Features
 
-- **Home feed** From Canary 0.3.1, try a full-screen preview of cover-first tiles, reading cards or one post per screen. Swipe up for the next post and across for more photos. Text and photo posts in For You and Following use the selected layout after you restart X. Videos, ads and content warnings keep X’s own presentation.
+- **Home feed** Choose two columns, reading cards or one post per screen. In Canary 0.3.3, swipe through text, photos and single videos on For You and Following. Tap the top-left arrow to show or hide navigation. X plays the videos and retains its own layout for ads, mixed media and warnings.
 - **Bottom bar** Show or hide Home, Search, Grok, Notifications, Messages, Communities, and Spaces individually. Put the post button in the center. The other tabs keep their order.
 - **Sidebar** Hide individual menu items or start with **Essentials**. You can also show or hide all items at once.
 - **Me** Add a tab at the end of the bar that opens your profile. Put shortcuts below your profile details, even for items hidden in the sidebar.

@@ -27,7 +27,7 @@ Mit dem LSPosed-Modul XGO kannst du X (Twitter) auf Android personalisieren. Pas
 
 ## Funktionen
 
-- **Startseiten-Feed** Ab Canary 0.3.1 kannst du zwei Spalten, Lesekarten oder einzelne Beiträge im Vollbild ausprobieren. Wische nach oben für den nächsten Beitrag und seitlich für weitere Fotos. Nach einem Neustart von X gilt die Auswahl für Texte und Fotos in „Für dich“ und „Folge ich“. Videos, Werbung und Inhaltswarnungen behalten ihr Layout.
+- **Startseiten-Feed** Wähle zwei Spalten, Lesekarten oder einen Beitrag pro Bildschirm. Ab Canary 0.3.3 kannst du in „Für dich“ und „Folge ich“ durch Texte, Fotos und einzelne Videos wischen. Der Pfeil links oben schaltet die Navigation ein und aus. X spielt die Videos ab. Werbung, gemischte Medien und Warnungen behalten ihr Layout.
 - **Untere Leiste** Blende Startseite, Suche, Grok, Mitteilungen, Nachrichten, Communitys und Spaces einzeln ein oder aus. Der Post-Button lässt sich mittig platzieren. Die übrigen Tabs behalten ihre Reihenfolge.
 - **Seitenleiste** Wähle einzelne Menüpunkte aus oder starte mit der Vorauswahl **Favoriten**. Du kannst auch alle Einträge auf einmal ein- oder ausblenden.
 - **Ich** Öffne dein Profil über einen zusätzlichen Tab am Ende der Leiste. Unter den Profilangaben ist Platz für Verknüpfungen, auch zu ausgeblendeten Menüpunkten.

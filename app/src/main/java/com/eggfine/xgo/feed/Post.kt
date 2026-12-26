@@ -20,7 +20,12 @@ internal data class Post(
     val hasMore: Boolean,
     val photos: List<Photo>,
     val counters: Map<Action, Counter>,
+    val videoAspect: Float? = null,
 )
+
+/** A portrait clip can fill a portrait page. Don't crop landscape or very tall outliers. */
+internal fun cropVideo(aspect: Float, viewport: Float): Boolean =
+    aspect in .01f..<1f && viewport in .01f..<1f && minOf(aspect, viewport) / maxOf(aspect, viewport) >= .70f
 
 internal fun interface PostEvents {
     fun onAction(action: Action, index: Int, source: android.view.View)

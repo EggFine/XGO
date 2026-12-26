@@ -105,7 +105,7 @@
     <string name="feed_original">沿用 X 原有的时间线。</string>
     <string name="feed_grid">图片铺满卡片，作者和点赞放在下方。</string>
     <string name="feed_reader">先看标题与摘要，再看配图和作者。</string>
-    <string name="feed_pages">上下翻帖，左右切图，点按展开长文。</string>
-    <string name="feed_scope">用于首页「为你推荐」和「正在关注」的文字及照片帖。视频、敏感内容提示等保留 X 原有布局。</string>
+    <string name="feed_pages">上下翻帖、左右切图，单视频铺屏播放。</string>
+    <string name="feed_scope">仅用于首页「为你推荐」和「正在关注」。沉浸模式默认收起上下栏，点左上角箭头可切换。广告、混合媒体和内容警告保留原布局。</string>
     <string name="feed_preview">布局预览</string>
 </resources>
