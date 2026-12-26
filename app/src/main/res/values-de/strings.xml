@@ -105,7 +105,7 @@
     <string name="feed_original">Die ursprüngliche Ansicht von X beibehalten.</string>
     <string name="feed_grid">Fotos in voller Breite, darunter Name und Likes.</string>
     <string name="feed_reader">Überschrift und Auszug vor Bild und Name.</string>
-    <string name="feed_pages">Vertikal durch Beiträge und seitlich durch Fotos wischen. Einzelne Videos füllen die Seite.</string>
-    <string name="feed_scope">Unter „Für dich“ und „Folge ich“ ist die Navigation im Vollbild ausgeblendet. Der Pfeil links oben blendet sie ein oder aus. Werbung, gemischte Medien und Warnungen behalten ihr Layout.</string>
+    <string name="feed_pages">Durch Beiträge und Fotos wischen. Der Pfeil oben schaltet die Kopfleiste um.</string>
+    <string name="feed_scope">Im Vollbild bleibt die schwarze Leiste in „Für dich“ und „Folge ich“ unten sichtbar. Videos, Zitate, Artikel und Karten werden unterstützt. X zeigt Warnungen und besondere Bedienelemente an.</string>
     <string name="feed_preview">Vorschau</string>
 </resources>

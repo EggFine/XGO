@@ -4,11 +4,25 @@ import android.widget.ImageView
 import java.text.BreakIterator
 import java.util.Locale
 
-internal enum class Action { LIKE, REPLY, BOOKMARK, SHARE, REPOST, OPEN, AUTHOR, PHOTO }
+internal enum class Action { LIKE, REPLY, BOOKMARK, SHARE, REPOST, OPEN, AUTHOR, PHOTO, QUOTE, LINK }
 
 internal data class Counter(val value: Long?, val active: Boolean, val enabled: Boolean)
 
 internal data class Photo(val url: String, val width: Int, val height: Int, val description: String)
+
+internal data class QuotedPost(
+    val id: Long, val author: String, val avatar: String?, val text: String, val photo: Photo? = null,
+)
+
+internal enum class Attachment { CARD, SUPPLEMENT, MEDIA }
+
+internal data class PostDetails(
+    val quotes: List<QuotedPost> = emptyList(),
+    val link: String? = null,
+    val attachment: Attachment? = null,
+    val sponsored: Boolean = false,
+    val article: Boolean = false,
+)
 
 internal data class Post(
     val id: Long,
@@ -21,7 +35,19 @@ internal data class Post(
     val photos: List<Photo>,
     val counters: Map<Action, Counter>,
     val videoAspect: Float? = null,
+    val details: PostDetails = PostDetails(),
 )
+
+/** Height reserved above the caption, shared with X's native card container. */
+internal fun attachmentHeight(pageHeight: Int, density: Float): Int {
+    val caption = minOf(pageHeight * .52f, 268f * density)
+    return (pageHeight - caption).toInt().coerceAtLeast(0)
+}
+
+internal fun articleText(title: String?, summary: String?, fallback: String) =
+    listOfNotNull(title?.trim(), summary?.trim()).filter(String::isNotBlank)
+        .distinct().joinToString("\n").ifBlank { fallback }
+
 
 /** A portrait clip can fill a portrait page. Don't crop landscape or very tall outliers. */
 internal fun cropVideo(aspect: Float, viewport: Float): Boolean =

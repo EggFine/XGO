@@ -5,6 +5,37 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PostTest {
+    @Test fun attachmentsLeaveRoomForTheBylineAndControlsOnSmallAndTallScreens() {
+        for (px in listOf(1f, 2f, 3.25f)) for (h in listOf(375, 490, 645, 735, 900)) {
+            val page = (h * px).toInt()
+            val media = attachmentHeight(page, px)
+            assertTrue(media in 1 until page)
+            assertTrue(media >= page * .48f - 1)
+            assertTrue(page - media >= minOf(268f * px, page * .52f) - 1)
+        }
+    }
+
+    @Test fun articleSummaryKeepsTitleAndUsesThePostWhenTheArticleHasNoPreview() {
+        assertEquals("标题\n摘要", articleText(" 标题 ", "摘要", "正文"))
+        assertEquals("标题", articleText("标题", "标题", "正文"))
+        assertEquals("正文", articleText(null, "   ", "正文"))
+    }
+
+    @Test fun previewRepresentsLinksNestedQuotesPhotosAndPromotedCards() {
+        for (locale in listOf("zh", "en", "ko", "ja", "fr", "de", "ar")) {
+            val posts = previewPosts(locale)
+            val pages = previewPages(posts)
+            assertNotNull(pages[0].videoAspect)
+            assertFalse(pages[0].details.link.isNullOrEmpty())
+            assertEquals(2, pages[1].details.quotes.map { it.id }.distinct().size)
+            assertTrue(pages[2].photos.isNotEmpty())
+            assertNotNull(pages[2].details.quotes.single().photo)
+            assertEquals(Attachment.CARD, pages[3].details.attachment)
+            assertTrue(pages[3].details.sponsored)
+            assertEquals((pages + posts).size, (pages + posts).map { it.id }.distinct().size)
+        }
+    }
+
     @Test fun portraitVideoFillsTheScreenWithoutCuttingOffLandscapeFootage() {
         assertTrue(cropVideo(9f / 16, 1220f / 2421))
         assertTrue(cropVideo(9f / 16, 1220f / 1906))

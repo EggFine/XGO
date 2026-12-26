@@ -1,5 +1,21 @@
 package com.eggfine.xgo.feed
 
+internal fun previewPages(posts: List<Post>): List<Post> {
+    val first = QuotedPost(91, posts[1].author, "2", posts[1].text.substringAfter('\n'))
+    val second = QuotedPost(92, posts[3].author, "0", posts[3].text)
+    val image = posts[2].photos.first()
+    return listOf(
+        posts[2].copy(id = 100L, photos = emptyList(), videoAspect = 9f / 16f,
+            details = PostDetails(link = "example.org/lake")),
+        posts[0].copy(id = 101L, text = posts[0].text.substringBefore('\n'),
+            details = PostDetails(quotes = listOf(first, second))),
+        posts[1].copy(id = 102L, text = posts[1].text.substringBefore('\n'),
+            details = PostDetails(quotes = listOf(second.copy(photo = image)))),
+        posts[3].copy(id = 103L, photos = emptyList(), text = first.text,
+            details = PostDetails(attachment = Attachment.CARD, sponsored = true)),
+    )
+}
+
 /** No network, identifiers or data from the user's timeline. */
 internal fun previewPosts(language: String): List<Post> {
     val lines = when (language) {

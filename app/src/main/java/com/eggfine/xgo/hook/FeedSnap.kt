@@ -85,12 +85,14 @@ internal class FeedSnap(host: HostCompose) {
 private class HomeInsets(host: HostCompose) {
     private val padding = host.type("androidx.compose.foundation.layout.a3")
     private val bottom = padding.getMethod("a")
+    private val top = padding.getMethod("d")
+    private val status = runCatching { StatusInset(host) }.getOrNull()
     private val bar = host.type("com.x.ui.common.g4").getMethod(
         "b", java.lang.Float.TYPE, Integer.TYPE, Integer.TYPE, host.type("androidx.compose.runtime.Composer"),
     )
     private val allowance = host.type("com.x.ui.common.y4").getField("c").getFloat(null)
     private val wrappers = WeakHashMap<Any, Padding>()
-    private class Padding(base: Any, proxy: Any) {
+    private class Padding(base: Any, proxy: Any, val safeTop: Float) {
         val base = WeakReference(base)
         val proxy = WeakReference(proxy)
     }
@@ -103,18 +105,43 @@ private class HomeInsets(host: HostCompose) {
     fun wrap(original: Any, composer: Any): Any {
         // Ask X for the same bottom insets without the optional FAB contribution.
         val base = checkNotNull(bar.call(null, 0f, 6, 0, composer))
-        return withNavigation(original, base)
+        val safeTop = status?.read(composer, base) ?: 0f
+        return withNavigation(original, base, safeTop)
     }
 
     @Synchronized
-    private fun withNavigation(original: Any, base: Any): Any {
-        wrappers[original]?.takeIf { it.base.get() === base }?.proxy?.get()?.let { return it }
+    private fun withNavigation(original: Any, base: Any, safeTop: Float): Any {
+        wrappers[original]?.takeIf { it.base.get() === base && it.safeTop == safeTop }?.proxy?.get()?.let { return it }
         val proxy = hostProxy(padding) { method, args ->
             val value = method.call(original, *args)
-            if (method == bottom) pageBottomInset(value as Float, bottom.call(base) as Float, allowance)
-            else value
+            when (method) {
+                bottom -> pageBottomInset(value as Float, bottom.call(base) as Float, allowance)
+                top -> maxOf(value as Float, safeTop)
+                else -> value
+            }
         }
-        wrappers[original] = Padding(base, proxy)
+        wrappers[original] = Padding(base, proxy, safeTop)
         return proxy
+    }
+}
+
+/** X's collapsing header can report a zero inset while the status bar is still drawn. */
+private class StatusInset(host: HostCompose) {
+    private val insets = host.type("androidx.compose.foundation.layout.z2")
+        .getMethod("d", host.type("androidx.compose.runtime.Composer"))
+    private val status = insets.returnType.getField("f")
+    private val current = status.type.getMethod("e")
+    private val pixels = current.returnType.getField("b")
+    private val density = host.type("com.x.ui.common.e").getField("b")
+    private val toDp = density.type.getMethod("f0", Integer.TYPE)
+
+    init {
+        check(pixels.type == Integer.TYPE && toDp.returnType == java.lang.Float.TYPE)
+    }
+
+    fun read(composer: Any, base: Any): Float {
+        val bars = insets.call(null, composer)
+        val top = pixels.getInt(current.call(status.get(bars)))
+        return (toDp.call(density.get(base), top) as Float).coerceAtLeast(0f)
     }
 }

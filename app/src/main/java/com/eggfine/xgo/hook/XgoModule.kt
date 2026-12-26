@@ -52,7 +52,7 @@ class XgoModule : XposedModule() {
                             if (mode != XTarget.Mode.UNAVAILABLE) {
                                 report(Log.INFO, "event=compatibility build=$version mode=$mode")
                                 val adaptive = mode == XTarget.Mode.AUTOMATIC
-                                if (customizeFeed) {
+                                val immersive = if (customizeFeed) {
                                     runCatching {
                                         val host = HostCompose(loader, adaptive) {
                                             report(Log.INFO, "event=compatibility_matched site=${it.name}")
@@ -60,9 +60,11 @@ class XgoModule : XposedModule() {
                                         HomeFeed(host, settings.feed).install(this) { report(Log.INFO, it) }
                                     }.onFailure {
                                         report(Log.WARN, "event=feature_skipped feature=feed reason=${it.javaClass.simpleName}")
-                                    }
+                                    }.isSuccess && settings.feed == FeedStyle.PAGES
+                                } else false
+                                if (navigation.enabled || immersive) {
+                                    XNavigation(this, navigation, loader, adaptive, immersive).install()
                                 }
-                                if (navigation.enabled) XNavigation(this, navigation, loader, adaptive).install()
                             } else report(Log.WARN, "event=missing_x_build")
                         }.onFailure {
                             report(Log.WARN, "event=navigation_skipped reason=${it.javaClass.simpleName}")

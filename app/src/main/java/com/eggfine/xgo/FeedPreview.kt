@@ -33,6 +33,8 @@ import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import com.eggfine.shadow.ui.*
 import com.eggfine.xgo.feed.*
+import com.eggfine.xgo.navigation.NavigationBarView
+import com.eggfine.xgo.navigation.Tab
 
 @Composable
 internal fun FeedIcon(style: FeedStyle) {
@@ -61,7 +63,7 @@ internal fun FeedIcon(style: FeedStyle) {
 }
 
 @Composable
-internal fun FeedPreview(style: FeedStyle) {
+internal fun FeedPreview(style: FeedStyle, nav: Navigation, offline: Boolean) {
     val language = LocalConfiguration.current.locales[0].language
     val samples = remember(language) { previewPosts(language) }
     var expand by remember { mutableStateOf(false) }
@@ -118,7 +120,12 @@ internal fun FeedPreview(style: FeedStyle) {
             }
         }
     }
-    if (expand) FullPreview(style, language, dark, samples) { expand = false }
+    if (expand) {
+        val preview = if (offline && !nav.needsNavigation) Navigation.from(setOf(
+            Option.CENTER_POST, Option.TOP_SEARCH, Option.HIDE_GROK, Option.SHOW_ME,
+        )) else nav
+        FullPreview(style, language, dark, samples, preview) { expand = false }
+    }
 }
 
 @Composable
@@ -163,18 +170,22 @@ private class PreviewNavigation : FeedNavigation {
 }
 
 @Composable
-private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts: List<Post>, close: () -> Unit) {
+private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts: List<Post>,
+                        nav: Navigation, close: () -> Unit) {
     val pages = mode == FeedStyle.PAGES
     val grid = mode == FeedStyle.GRID
     val navigation = remember { PreviewNavigation() }
     val feed = remember(pages, posts) {
-        if (pages) listOf(posts[2].copy(id = 100L, photos = emptyList(), videoAspect = 9f / 16f)) + posts
-        else posts
+        if (pages) previewPages(posts) + posts else posts
+    }
+    val tabs = remember(nav) {
+        nav.slots(listOf("HOME", Navigation.SEARCH, "GROK", "NOTIFICATIONS", "DM"))
+            .map { Tab(it, if (it == "DM") 2 else 0) }
     }
     var detail by remember { mutableStateOf<Post?>(null) }
     Dialog(onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val bg = if (pages) Color(0xff171717) else Shadow.colors.canvas
+        val bg = if (pages) Color.Black else Shadow.colors.canvas
         Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (!pages || navigation.visible) Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -195,7 +206,7 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
                 rememberSnapFlingBehavior(provider)
             } else ScrollableDefaults.flingBehavior()
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 state = state,
                 flingBehavior = fling,
                 contentPadding = PaddingValues(if (pages) 0.dp else 9.dp),
@@ -208,9 +219,14 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
                             val post = feed[if (grid) (2*i + col + 1) % feed.size else i]
                             SampleView(post, mode, dark, Modifier.weight(1f).then(
                                 if (pages) Modifier.fillMaxHeight() else Modifier
-                            ), if (pages) navigation else null) { detail = post }
+                            ), if (pages) navigation else null) { detail = it }
                         }
                     }
+                }
+            }
+            if (pages && tabs.isNotEmpty()) {
+                AndroidView(factory = ::NavigationBarView, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                    it.bind(tabs, "HOME", dark = true, glass = false, onTap = null, immersive = true)
                 }
             }
         }
@@ -231,21 +247,26 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
 
 @Composable
 private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Modifier,
-                       navigation: FeedNavigation? = null, open: () -> Unit) {
+                       navigation: FeedNavigation? = null, open: (Post) -> Unit) {
     var sample by remember(post) { mutableStateOf(post) }
     Box(modifier, propagateMinConstraints = false) {
         if (post.videoAspect != null) AndroidView(factory = { PreviewClip(it) }, modifier = Modifier.matchParentSize())
+        if (post.details.attachment == Attachment.CARD) SampleCard { open(post) }
         AndroidView(
             factory = { PostView(it) },
             modifier = if (mode == FeedStyle.PAGES) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
             update = { view ->
-                view.bind(sample, mode, dark, 0, PreviewPictures, PostEvents { action, _, _ ->
+                view.bind(sample, mode, dark, 0, PreviewPictures, PostEvents { action, index, _ ->
                     val counter = sample.counters[action]
                     if (action in listOf(Action.LIKE, Action.BOOKMARK, Action.REPOST) && counter != null) {
                         val changed = counter.copy(active = !counter.active,
                             value = counter.value?.plus(if (counter.active) -1 else 1))
                         sample = sample.copy(counters = sample.counters + (action to changed))
-                    } else open()
+                    } else if (action == Action.QUOTE) {
+                        sample.details.quotes.getOrNull(index)?.let { ref ->
+                            open(sample.copy(id = ref.id, author = ref.author, text = ref.text))
+                        }
+                    } else open(sample)
                 }, hasNavigation = navigation != null)
             },
         )
@@ -253,6 +274,31 @@ private fun SampleView(post: Post, mode: FeedStyle, dark: Boolean, modifier: Mod
             AndroidView(factory = { NavigationHandle(it) }, modifier = Modifier.size(50.dp)) {
                 it.bind(navigation)
                 it.update(navigation.visible)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SampleCard(open: () -> Unit) {
+    val language = LocalConfiguration.current.locales[0].language
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val panelHeight = maxHeight - minOf(maxHeight * .52f, 268.dp)
+        Column(
+            Modifier.fillMaxWidth().height(panelHeight).padding(horizontal = 18.dp, vertical = 14.dp)
+                .clip(RoundedCornerShape(16.dp)).background(Color(0xff1c1d20)).clickable(onClick = open),
+        ) {
+            AndroidView(factory = { context ->
+                android.widget.ImageView(context).apply {
+                    scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                    setImageDrawable(PreviewPictures.scene(3))
+                }
+            }, modifier = Modifier.weight(1f).fillMaxWidth())
+            Row(Modifier.fillMaxWidth().height(49.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                ShadowText(Label.LEARN_MORE.text(language), color = Color.White,
+                    style = Shadow.type.body, modifier = Modifier.weight(1f))
+                ShadowText("›", color = Color.White, style = Shadow.type.body)
             }
         }
     }

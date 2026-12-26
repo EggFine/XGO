@@ -69,11 +69,18 @@ internal class PostAdapter(private val host: HostCompose) {
     private val profileClick = type("urt.items.post.n4").getConstructor(authorType, bool, bool)
     private val photoClick = type("urt.items.post.m3").getConstructor(type("models.c5"), string, bool, bool)
     private val nativeOnly = listOf(
-        "r" to "models.jf", "v0" to "urt.items.post.interstitial.g", "H" to "models.vc",
+        "v0" to "urt.items.post.interstitial.g", "H" to "models.vc",
         "K" to "urt.items.post.communitynote.n", "J" to "urt.items.post.appeal.b",
-        "C" to "urt.items.post.h", "D" to "models.articles.i", "w" to "urt.items.post.e7",
-        "x" to "urt.items.post.quote.nested.r", "S0" to "urt.items.jetfuel.g",
+        "K0" to "urt.items.post.cta.i", "L0" to "urt.items.post.cta.e",
     ).map { (field, expected) -> state.field(field, type(expected)) }
+    private val disclosures = state.field("H0", List::class.java)
+    private val sponsored = state.field("r", type("models.jf"))
+    private val card = state.field("C", type("urt.items.post.h"))
+    private val supplement = state.field("S0", type("urt.items.jetfuel.g"))
+    private val article = state.field("D", type("models.articles.i"))
+    private val quoted = state.field("w", type("urt.items.post.e7"))
+    private val nested = state.field("x", type("urt.items.post.quote.nested.r"))
+    private val extra by lazy { PageDetails(host) }
     private val media = state.field("v", type("urt.items.post.media.a1"))
     private val regular = type("urt.items.post.media.x0")
     private val images = regular.getField("a")
@@ -106,33 +113,102 @@ internal class PostAdapter(private val host: HostCompose) {
 
     fun accepts(candidate: Any?) = state.isInstance(candidate)
 
-    /** Leave protected media, ads, notices, polls and quote chains in X's renderer. */
-    fun bind(value: Any, video: HostVideo? = null): Pair<Post, PostEvents>? {
-        if (nativeOnly.any { it.get(value) != null }) return null
+    private fun mustStayNative(value: Any) = nativeOnly.any { it.get(value) != null } ||
+        !(disclosures.get(value) as? List<*>).isNullOrEmpty()
+
+    private fun preview(value: Any): Photo? {
+        if (!photo.isInstance(value) || !available.getBoolean(availability.get(value) ?: return null)) return null
+        if (warning.get(value)?.let { restricted.call(it) == true } == true) return null
+        val src = url.get(value) as? String ?: return null
+        if (!src.startsWith("https://")) return null
+        return Photo(src, width.getLong(value).toInt(), height.getLong(value).toInt(), alt.get(value) as? String ?: "")
+    }
+
+    private fun mediaList(regularMedia: Any?): List<*>? {
+        regularMedia ?: return emptyList<Any>()
+        if (!regular.isInstance(regularMedia)) return null
+        val protection = sensitive.get(regularMedia)
+        if (protection != null && (covered.get(protection) as Collection<*>).isNotEmpty()) return null
+        return images.get(regularMedia) as? List<*>
+    }
+
+    private fun copy(value: Any, hasMedia: Boolean): String {
+        val bounds = range.get(value)
+        return displayText(text.get(value) as? String ?: "", bounds?.let(start::getInt),
+            bounds?.let(end::getInt), hasMedia)
+    }
+
+    private fun quotedPost(value: Any): QuotedPost? {
+        if (!accepts(value) || mustStayNative(value) || sponsored.get(value) != null) return null
+        val user = author.get(value) ?: return null
+        val attachments = mediaList(media.get(value)) ?: return null
+        val caption = copy(value, attachments.isNotEmpty())
+        val image = attachments.firstOrNull()?.let(extra::thumbnail)?.let(::preview)
+        if (caption.isBlank() && image == null) return null
+        return QuotedPost(number.getLong(id.get(value)), (name.call(user) as? String).orEmpty()
+            .ifBlank { handle.call(user) as? String ?: "" }, avatar.call(user) as? String, caption, image)
+    }
+
+    /** Only X can render gated media, interstitials and their associated disclosures. */
+    @JvmOverloads
+    fun bind(value: Any, video: HostVideo? = null, immersive: Boolean = video != null): Pair<Post, PostEvents>? {
+        if (mustStayNative(value)) return null
+        val promoted = sponsored.get(value) != null
+        val quote = quoted.get(value)
+        val thread = nested.get(value) ?: quote?.takeIf(::accepts)?.let(nested::get)
+        val longform = article.get(value)
+        var attachment = when {
+            card.get(value) != null -> Attachment.CARD
+            supplement.get(value) != null -> Attachment.SUPPLEMENT
+            else -> null
+        }
+        if (!immersive && (promoted || quote != null || thread != null || longform != null || attachment != null)) return null
         val user = author.get(value) ?: return null
         val regularMedia = media.get(value)
-        val originals: List<*> = if (regularMedia == null) emptyList<Any>() else {
-            if (!regular.isInstance(regularMedia)) return null
-            val protection = sensitive.get(regularMedia)
-            if (protection != null && (covered.get(protection) as Collection<*>).isNotEmpty()) return null
-            images.get(regularMedia) as List<*>
-        }
-        val clip = if (video != null && regularMedia != null && originals.size == 1) {
+        val originals = mediaList(regularMedia) ?: return null
+        val clip = if (immersive && video != null && regularMedia != null && originals.size == 1) {
             video.aspect(regularMedia, originals.single())
         } else null
-        val photos = if (clip != null) emptyList() else originals.map {
-            if (!photo.isInstance(it)) return null
-            if (!available.getBoolean(availability.get(it) ?: return null)) return null
-            val restriction = warning.get(it)
-            if (restriction != null && restricted.call(restriction) == true) return null
-            val src = url.get(it) as? String ?: return null
-            if (!src.startsWith("https://")) return null
-            Photo(src, width.getLong(it).toInt(), height.getLong(it).toInt(), alt.get(it) as? String ?: "")
+        val photos = when {
+            clip != null -> emptyList()
+            originals.all(photo::isInstance) -> originals.map { preview(it ?: return null) ?: return null }
+            immersive && video != null && attachment == null && video.supportsAlbum(originals) -> {
+                attachment = Attachment.MEDIA
+                emptyList()
+            }
+            else -> return null
         }
-        val bounds = range.get(value)
-        val copy = displayText(text.get(value) as? String ?: "", bounds?.let(start::getInt),
-            bounds?.let(end::getInt), originals.isNotEmpty())
-        if (photos.isEmpty() && clip == null && copy.isBlank()) return null
+        val events = sink.get(value) ?: return null
+        val primaryMedia = clip != null || photos.isNotEmpty()
+        val link = if (immersive && (attachment == null || primaryMedia)) extra.link(value, events) else null
+        // An ordinary link preview can coexist with the video as a live URL chip.
+        // Keep an independent sponsor CTA, poll or unsupported card under X's control.
+        if (attachment != null && primaryMedia) {
+            if (attachment != Attachment.CARD || promoted || link == null || !extra.isLinkPreview(value)) return null
+            attachment = null
+        }
+        val references = mutableListOf<QuotedPost>()
+        val quoteActions = mutableListOf<() -> Unit>()
+        var child = quote
+        while (child != null && references.size < 2) {
+            val ref = quotedPost(child) ?: return null
+            if (references.any { it.id == ref.id }) break
+            val receiver = sink.get(child) ?: return null
+            references.add(ref)
+            quoteActions.add { host.click.call(receiver, open) }
+            child = quoted.get(child)
+        }
+        if (thread != null && references.size < 2) {
+            val nestedPost = extra.nested(thread, events, ::preview) ?: return null
+            if (references.none { it.id == nestedPost.first.id }) {
+                references.add(nestedPost.first)
+                quoteActions.add(nestedPost.second)
+            }
+        }
+        if (attachment != null && references.isNotEmpty()) return null
+        val raw = copy(value, originals.isNotEmpty() || quote != null)
+        val copy = if (longform == null) raw else extra.article(longform, raw)
+        if (photos.isEmpty() && clip == null && copy.isBlank() && references.isEmpty() && attachment == null) return null
         val buttons = bar.get(value)
         val selected = mutableMapOf<Action, Any>()
         val counters = mutableMapOf<Action, Counter>()
@@ -147,13 +223,15 @@ internal class PostAdapter(private val host: HostCompose) {
         val post = Post(
             number.getLong(id.get(value)), (name.call(user) as? String).orEmpty().ifBlank { screenName },
             screenName, avatar.call(user) as? String, instant.get(value)?.let { millis.call(it) as Long } ?: 0,
-            copy, more.getBoolean(value), photos, counters, clip,
+            copy, more.getBoolean(value) || longform != null, photos, counters, clip,
+            PostDetails(references, link?.first, attachment, promoted, longform != null),
         )
-        val events = sink.get(value) ?: return null
         val interactions = buttons?.let(send::get)
         val dispatch = PostEvents { kind, index, source ->
             when (kind) {
                 Action.OPEN -> host.click.call(events, open)
+                Action.QUOTE -> quoteActions.getOrNull(index)?.invoke()
+                Action.LINK -> link?.second?.invoke()
                 Action.AUTHOR -> host.click.call(events, profileClick.newInstance(user, false, false))
                 Action.PHOTO -> originals.getOrNull(index)?.let {
                     host.click.call(events, photoClick.newInstance(it, null, false, false))

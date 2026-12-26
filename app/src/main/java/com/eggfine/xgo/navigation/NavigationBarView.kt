@@ -35,18 +35,25 @@ internal class NavigationBarView(context: Context) : FrameLayout(context) {
         glass: Boolean,
         onTap: ((String) -> Unit)?,
         onHold: ((String) -> Unit)? = null,
+        immersive: Boolean = false,
     ) {
         val ink = if (dark) Color.WHITE else Color.rgb(15, 20, 25)
         floating = glass
-        // X owns the Haze / glass layer. The row paints only its controls.
-        background = null
+        // All other tabs keep X's native Haze / glass background.
+        if (immersive) setBackgroundColor(Color.BLACK) else background = null
         centers = slotCenters(tabs.map { it.id })
         while (childCount > tabs.size) removeViewAt(childCount - 1)
         tabs.forEachIndexed { i, tab ->
             val item = (getChildAt(i) as? ActionIcon) ?: ActionIcon(context).also { addView(it) }
             item.tab = tab
-            item.ink = ink
-            item.glass = glass
+            item.ink = when {
+                !immersive -> ink
+                selected == tab.id -> Color.WHITE
+                else -> 0xffaaaaaf.toInt()
+            }
+            item.immersive = immersive
+            item.text = Navigation.tabLabel(tab.id)?.text(resources.configuration.locales[0].language) ?: tab.id
+            item.glass = glass && !immersive
             item.isSelected = selected == tab.id
             item.contentDescription = tab.label(resources.configuration.locales[0].language)
             item.importantForAccessibility = if (onTap == null) IMPORTANT_FOR_ACCESSIBILITY_NO else IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -102,6 +109,8 @@ private class ActionIcon(context: Context) : View(context) {
     var tab = Tab("")
     var ink = Color.WHITE
     var glass = false
+    var immersive = false
+    var text = ""
     var iconX = 0f
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
@@ -138,7 +147,25 @@ private class ActionIcon(context: Context) : View(context) {
         pen.strokeWidth = if (isSelected) 2.55f else 1.85f
         pen.style = Paint.Style.STROKE
         path.rewind()
-        when (tab.id) {
+        var badgeX = 9f
+        if (immersive && tab.id == Navigation.POST) {
+            // A compact light key with two offset edges against the black bar.
+            pen.style = Paint.Style.FILL
+            pen.color = 0xff19e5e6.toInt()
+            drawRoundRect(-21f, -14f, 14f, 14f, 8f, 8f, pen)
+            pen.color = 0xffff3155.toInt()
+            drawRoundRect(-14f, -14f, 21f, 14f, 8f, 8f, pen)
+            pen.color = Color.WHITE
+            drawRoundRect(-17.5f, -14f, 17.5f, 14f, 7f, 7f, pen)
+            pen.color = Color.BLACK
+            pen.strokeWidth = 2.5f
+            drawLine(-6.25f, 0f, 6.25f, 0f, pen)
+            drawLine(0f, -6.25f, 0f, 6.25f, pen)
+        } else if (immersive && fitsLabel(scale)) {
+            pen.style = Paint.Style.FILL
+            drawText(text, 0f, -(pen.ascent() + pen.descent()) / 2f, pen)
+            badgeX = minOf(pen.measureText(text) / 2f + 3f, width / (2f * scale) - 9f)
+        } else when (tab.id) {
             Navigation.ME -> {
                 if (isSelected) pen.style = Paint.Style.FILL
                 drawCircle(0f, -5.5f, 4.35f, pen)
@@ -208,17 +235,26 @@ private class ActionIcon(context: Context) : View(context) {
         }
         if (tab.count > 0 || tab.unread) {
             pen.style = Paint.Style.FILL
-            pen.color = blue
+            pen.color = if (immersive) 0xffff2852.toInt() else blue
             if (tab.count > 0) {
                 val number = if (tab.count > 99) "99+" else tab.count.toString()
                 pen.textSize = 9.5f
                 val half = maxOf(7f, pen.measureText(number) / 2f + 3f)
-                bounds.set(9f - half, -16f, 9f + half, -2f)
+                val top = if (immersive) -21f else -16f
+                bounds.set(badgeX - half, top, badgeX + half, top + 14f)
                 drawRoundRect(bounds, 7f, 7f, pen)
                 pen.color = Color.WHITE
-                drawText(number, 9f, -5.7f, pen)
-            } else drawCircle(9f, -8f, 3.6f, pen)
+                drawText(number, badgeX, top + 10.3f, pen)
+            } else drawCircle(badgeX, if (immersive) -12f else -8f, 3.6f, pen)
         }
         restore()
+    }
+
+    private fun fitsLabel(scale: Float): Boolean {
+        pen.typeface = Typeface.DEFAULT_BOLD
+        pen.textSize = 16f
+        val allowance = 2f * minOf(iconX, width - iconX) / scale - 8f
+        if (pen.measureText(text) > allowance) pen.textSize = 13f
+        return pen.measureText(text) <= allowance || Navigation.tabLabel(tab.id) == null
     }
 }

@@ -105,7 +105,7 @@
     <string name="feed_original">Conserver le fil habituel de X.</string>
     <string name="feed_grid">Photos pleine largeur, auteur et mentions J’aime en dessous.</string>
     <string name="feed_reader">Le titre et le résumé précèdent la photo et la signature.</string>
-    <string name="feed_pages">Balayez verticalement pour les posts et horizontalement pour les photos. Les vidéos seules occupent la page.</string>
-    <string name="feed_scope">Dans Pour vous et Abonnements, la flèche en haut à gauche affiche ou masque la navigation du mode immersif. Les publicités, médias mixtes et avertissements gardent leur présentation.</string>
+    <string name="feed_pages">Balayez les posts et les photos. La flèche en haut à gauche contrôle la barre du haut.</string>
+    <string name="feed_scope">En mode immersif, la barre noire reste en bas dans Pour vous et Abonnements. Le fil accepte vidéos, citations, articles et cartes. X gère les avertissements et les actions spécifiques.</string>
     <string name="feed_preview">Aperçu</string>
 </resources>

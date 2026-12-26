@@ -20,6 +20,7 @@ internal class XNavigation(
     requested: Navigation,
     loader: ClassLoader,
     adaptive: Boolean,
+    private val immersive: Boolean = false,
 ) {
     private var options = requested
     private val host = HostCompose(loader, adaptive) { event("compatibility_matched site=${it.name}") }
@@ -74,7 +75,7 @@ internal class XNavigation(
             if (DrawerItem.THEME in hidden) feature("drawer_theme") { drawer(it).hideTheme() }
             if (DrawerItem.PREMIUM in hidden) feature("drawer_premium") { drawer(it).hidePremiumCard() }
         }
-        if (options.needsNavigation) installNavigation()
+        if (options.needsNavigation || immersive) installNavigation()
         ready.set(true)
     }
 
@@ -226,7 +227,7 @@ internal class XNavigation(
             slots.map { badges[it] ?: Tab(it) }, keys,
             WeakReference(chain.getArg(15)), WeakReference(chain.getArg(16)), WeakReference(chain.getArg(24)),
             keys[Navigation.SEARCH]?.let { (chain.getArg(12) as? Map<*, *>)?.containsKey(it) } == true,
-            selected, options.requiresOwnRow(slots, selected),
+            selected, options.requiresOwnRow(slots, selected) || (immersive && selected == "HOME"),
         )
     }
 
@@ -291,6 +292,7 @@ internal class XNavigation(
         host.render(composer, null, ::NavigationBarView) { view ->
             (view as NavigationBarView).bind(
                 model.tabs, model.selected, view.context.night, glass, onTap = { tap(it, view) }, onHold = ::hold,
+                immersive = immersive && model.selected == "HOME",
             )
         }
         if (mounted.compareAndSet(false, true)) event(if (glass) "glass_rendered" else "classic_rendered")

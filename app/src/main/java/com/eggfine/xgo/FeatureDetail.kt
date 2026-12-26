@@ -92,7 +92,7 @@ internal fun DetailPage(
             if (note != R.string.apply_note) Caption(note)
             when (page) {
                 Section.FEED -> {
-                    FeedPreview(settings.feed)
+                    FeedPreview(settings.feed, nav, note == R.string.bar_preview_note)
                     ShadowSection(stringResource(R.string.feed_layout)) {
                         ShadowOptionGroup(
                             labels = rows.map { it.label(language) },

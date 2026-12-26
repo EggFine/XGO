@@ -105,7 +105,7 @@
     <string name="feed_original">X の標準の表示を使います。</string>
     <string name="feed_grid">写真を大きく、投稿者といいね数を下に表示します。</string>
     <string name="feed_reader">見出しと本文の下に写真と投稿者を表示します。</string>
-    <string name="feed_pages">上下でポスト、左右で写真を切り替えます。単独の動画は全画面で表示します。</string>
-    <string name="feed_scope">「おすすめ」と「フォロー中」の 1 件ずつ表示では、左上の矢印で上下のバーを切り替えられます。広告、混合メディア、警告は元の表示を維持します。</string>
+    <string name="feed_pages">上下でポスト、左右で写真を切り替えます。左上の矢印で上部バーを表示します。</string>
+    <string name="feed_scope">「おすすめ」と「フォロー中」の 1 件ずつ表示では、黒い下部バーが固定されます。動画、引用、記事、カードに対応し、警告や専用の操作は X の表示を使います。</string>
     <string name="feed_preview">レイアウトのプレビュー</string>
 </resources>

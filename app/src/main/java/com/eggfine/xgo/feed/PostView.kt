@@ -48,6 +48,8 @@ internal class PostView(context: Context) : ViewGroup(context) {
     private val initial = label(true)
     private val read = label(true)
     private val reply = label()
+    private val link = label(true)
+    private val quotes = mutableListOf<QuoteCard>()
     private val buttons = listOf(Action.LIKE, Action.REPLY, Action.BOOKMARK, Action.SHARE, Action.REPOST)
         .associateWith { child(PostControl(context, it)) }
     private var post: Post? = null
@@ -69,6 +71,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
         setOnClickListener { fire(Action.OPEN) }
         read.setOnClickListener { fire(Action.OPEN) }
         reply.setOnClickListener { fire(Action.REPLY) }
+        link.setOnClickListener { fire(Action.LINK) }
         gallery.onPhoto = { fire(Action.PHOTO, it) }
         for (view in listOf(author, avatar, initial)) view.setOnClickListener { fire(Action.AUTHOR) }
         for ((action, view) in buttons) view.setOnClickListener {
@@ -98,13 +101,16 @@ internal class PostView(context: Context) : ViewGroup(context) {
         pageHeight = height
         navigationHandle = hasNavigation
         val video = rail && model.videoAspect != null
+        val card = rail && model.details.attachment != null
+        val overlay = video || card
         // Leave unoccupied pixels to the player underneath the overlay.
-        isClickable = !video
-        body.setOnClickListener(if (video) OnClickListener { fire(Action.OPEN) } else null)
-        body.isClickable = video
+        isClickable = !overlay
+        body.setOnClickListener(if (overlay) OnClickListener { fire(Action.OPEN) } else null)
+        body.isClickable = overlay
         val picture = model.photos.isNotEmpty()
         val paper = if (dark) 0xff1a1e22.toInt() else Color.WHITE
         background = when {
+            card -> Color.TRANSPARENT.toDrawable()
             video -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
                 0x44000000, 0, 0, 0, 0, 0x12000000, 0x4a000000, 0xb3000000.toInt(), 0xdd000000.toInt(),
             ))
@@ -120,11 +126,26 @@ internal class PostView(context: Context) : ViewGroup(context) {
         }
         gallery.clipToOutline = !rail && !grid
         gallery.bind(model, images, rail, report)
+        while (quotes.size > model.details.quotes.size) removeView(quotes.removeAt(quotes.lastIndex))
+        model.details.quotes.forEachIndexed { i, ref ->
+            if (i >= quotes.size) quotes += child(QuoteCard(context, i > 0)).apply {
+                setOnClickListener { fire(Action.QUOTE, i) }
+            }
+            quotes[i].bind(ref, images, report)
+        }
+        link.apply {
+            text = model.details.link?.let { "↗  $it" }
+            setTextColor(0xffb5d8ff.toInt())
+            maxLines = 1
+            font(13f)
+            background = shape(0x28b2cfee, 9)
+            setPaddingRelative(dp(10), 0, dp(10), 0)
+        }
         copy = splitText(model.text)
-        body.ellipsize = if (rail && !video) null else TextUtils.TruncateAt.END
+        body.ellipsize = if (rail && !overlay) null else TextUtils.TruncateAt.END
         title.text = if (grid && picture) model.text.substringBefore('\n') else copy.headline
         body.text = when {
-            video -> model.text.trim()
+            overlay -> model.text.trim()
             grid && picture -> ""
             rail -> copy.body
             else -> copy.body.replace("\n\n", "\n")
@@ -132,7 +153,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
         title.setTextColor(ink)
         body.setTextColor(if (rail) 0xffeeeeee.toInt() else if (dark) 0xffcbd2da.toInt() else 0xff46505a.toInt())
         title.setLineSpacing(0f, if (rail) 1.15f else 1.09f)
-        body.setLineSpacing(0f, if (video) 1.12f else if (rail) 1.34f else 1.21f)
+        body.setLineSpacing(0f, if (overlay) 1.12f else if (rail) 1.34f else 1.21f)
         for (label in listOf(author, body, timestamp)) {
             if (video) label.setShadowLayer(2f * d, 0f, .5f * d, 0x99000000.toInt())
             else label.setShadowLayer(0f, 0f, 0f, 0)
@@ -175,7 +196,11 @@ internal class PostView(context: Context) : ViewGroup(context) {
 
     private fun localeText(model: Post) {
         val nick = if (rail) "@${model.author.removePrefix("@")}" else model.author
-        author.text = nick
+        author.text = when {
+            model.details.sponsored -> "${Label.SPONSORED.localized()}   $nick"
+            model.details.article -> "${Label.ARTICLE.localized()}   $nick"
+            else -> nick
+        }
         author.setTextColor(if (grid) muted else ink)
         timestamp.text = if (model.timestamp > 0) clock.format(Date(model.timestamp)) else "@${model.handle}"
         timestamp.setTextColor(muted)
@@ -232,7 +257,8 @@ internal class PostView(context: Context) : ViewGroup(context) {
                     bounded -> MeasureSpec.getSize(heightMeasureSpec)
                     else -> resources.displayMetrics.heightPixels - dp(156)
                 }
-                if (model.videoAspect != null) videoPage(model, contentWidth, viewport)
+                if (model.details.attachment != null) attachmentPage(model, contentWidth, viewport)
+                else if (model.videoAspect != null) videoPage(model, contentWidth, viewport)
                 else page(model, contentWidth, viewport)
                 viewport
             }
@@ -305,6 +331,28 @@ internal class PostView(context: Context) : ViewGroup(context) {
         return y + dp(45)
     }
 
+    private fun attachmentPage(model: Post, w: Int, h: Int) {
+        val top = attachmentHeight(h, d)
+        val side = dp(60)
+        val x = dp(18)
+        val textWidth = w - side - x - dp(12)
+        val room = h - top
+        val step = min(dp(56), room / (shown.size + 1))
+        val avatarSide = min(dp(42), step * 4 / 5)
+        face(model, w - (side + avatarSide) / 2, top + (step - avatarSide) / 2, avatarSide)
+        shown.forEachIndexed { i, view -> put(view, w - side, top + (i + 1) * step, side, step) }
+        val authorY = h - dp(60)
+        author.font(17f)
+        author.maxLines = 1
+        put(author, x, authorY, textWidth, dp(25))
+        timestamp.font(12f)
+        timestamp.maxLines = 1
+        put(timestamp, x, authorY + dp(27), textWidth, dp(20))
+        val available = authorY - top - dp(16)
+        val n = lines(body, x, top + dp(4), textWidth, 16f, 6, available)
+        if (n > 0) put(body, x, top + (available - n) / 2, textWidth, n)
+    }
+
     /** Reserve the lower edge for X's native playback / seek controls. */
     private fun videoPage(model: Post, w: Int, h: Int) {
         val compact = h < dp(490)
@@ -317,9 +365,18 @@ internal class PostView(context: Context) : ViewGroup(context) {
         val start = bottom - step * shown.size
         face(model, w - (side + diameter) / 2, start - (step + diameter) / 2, diameter)
         shown.forEachIndexed { index, view -> put(view, w - side, start + step * index, side, step) }
+        var baseline = bottom
+        if (!link.text.isNullOrBlank()) {
+            put(link, edge, bottom - dp(36), textWidth, dp(36))
+            baseline -= dp(46)
+        }
+        if (quotes.isNotEmpty()) {
+            put(quotes.first(), edge, baseline - dp(78), textWidth, dp(78))
+            baseline -= dp(86)
+        }
         val caption = lines(body, edge, 0, textWidth, if (compact) 14f else 15.5f, if (compact) 2 else 3)
-        if (caption > 0) put(body, edge, bottom - caption, textWidth, caption)
-        val byline = bottom - caption - dp(if (caption > 0) 35 else 27)
+        if (caption > 0) put(body, edge, baseline - caption, textWidth, caption)
+        val byline = baseline - caption - dp(if (caption > 0) 35 else 27)
         author.font(if (compact) 16f else 18f)
         author.maxLines = 1
         put(author, edge, byline, textWidth, dp(28))
@@ -332,7 +389,7 @@ internal class PostView(context: Context) : ViewGroup(context) {
         val short = h < dp(415)
         val side = if (short) dp(50) else dp(62)
         val bottom = h - dp(11)
-        val hasReply = model.counters[Action.REPLY]?.enabled == true
+        val hasReply = model.counters[Action.REPLY]?.enabled == true && (quotes.isEmpty() || !compact)
         val bylineBottom = if (hasReply && !short) bottom - dp(55) else bottom
         if (hasReply && !short) {
             reply.maxLines = 1
@@ -353,7 +410,13 @@ internal class PostView(context: Context) : ViewGroup(context) {
         }
 
         val last = bylineBottom - dp(3)
-        val ratio = if (model.text.isBlank()) 1f else if (copy.body.isBlank()) .64f else .48f
+        val ratio = when {
+            quotes.size == 1 && copy.body.isBlank() && !compact -> .55f
+            quotes.isNotEmpty() -> if (compact) .32f else .41f
+            model.text.isBlank() -> 1f
+            copy.body.isBlank() -> .64f
+            else -> .48f
+        }
         val galleryHeight = if (hasImage) (byline * ratio).roundToInt().coerceAtLeast(0) else 0
         val gap = if (model.photos.size > 1) dp(30) else dp(16)
         val space = (last - galleryHeight + gap) / (shown.size + 1)
@@ -375,15 +438,33 @@ internal class PostView(context: Context) : ViewGroup(context) {
                 compact -> dp(24)
                 else -> dp(39)
             }
-            if (model.text.length < 60 && !model.hasMore) max(topInset, (h * .22f).roundToInt()) else topInset
+            if (model.text.length < 60 && !model.hasMore && quotes.isEmpty())
+                max(topInset, (h * .22f).roundToInt()) else topInset
         }
 
-        val textBottom = byline - dp(if (short) 6 else 18)
+        var textBottom = byline - dp(if (short) 6 else 18)
+        if (!link.text.isNullOrBlank() && textBottom - top > dp(126)) {
+            put(link, margin, textBottom - dp(36), lineWidth, dp(36))
+            textBottom -= dp(46)
+        }
+        if (quotes.isNotEmpty()) {
+            val room = (textBottom - top - dp(if (model.text.isBlank()) 0 else 80)).coerceAtLeast(0)
+            val count = if (room < dp(145)) 1 else quotes.size
+            val perCard = min(dp(if (hasImage) 102 else 155), room / count - dp(8))
+            for (i in count - 1 downTo 0) {
+                val indent = dp(i * 13)
+                val panel = if (i == 0) perCard else min(perCard, dp(113))
+                if (panel < dp(59)) break
+                textBottom -= panel
+                put(quotes[i], margin + indent, textBottom, lineWidth - indent, panel)
+                textBottom -= dp(9)
+            }
+        }
         val buttonY = textBottom - dp(if (compact) 36 else 42)
         val titleSize = min(if (compact) 22f else 29f, lineWidth / d / 9.8f).coerceAtLeast(17f)
         if (title.text.toString() != copy.headline) title.text = copy.headline
         val budget = textBottom - top
-        val maxTitle = if (copy.body.isEmpty()) budget else min((budget * .54f).toInt(), budget - dp(84))
+        val maxTitle = if (copy.body.isEmpty()) budget else min((budget * .54f).toInt(), budget - dp(68))
         var headline = lines(title, margin, top, lineWidth, titleSize, if (short) 2 else 3, maxTitle)
         var remainder = copy.body
         // When a headline wraps on a narrow screen, reflow the overflow into
@@ -427,6 +508,15 @@ internal class PostView(context: Context) : ViewGroup(context) {
             read.maxLines = 1
             read.font(16f)
             put(read, margin + (lineWidth - bw) / 2, buttonY, bw, textBottom - buttonY)
+        }
+        // Keep short comments and their quotes together as a single reading block.
+        val first = quotes.firstOrNull()?.let(cells::get)
+        if (first != null) {
+            val end = cells[read]?.bottom ?: cells[body]?.bottom ?: cells[title]?.bottom ?: top
+            val excess = (first.top - end - dp(18)).coerceAtLeast(0)
+            val shift = if (hasImage) 0 else excess / 2
+            for (part in listOf(title, body, fade, read)) cells[part]?.offset(0, shift)
+            for (quote in quotes) cells[quote]?.offset(0, shift - excess)
         }
     }
 }

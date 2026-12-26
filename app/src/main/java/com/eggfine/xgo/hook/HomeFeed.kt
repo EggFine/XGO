@@ -112,9 +112,11 @@ internal class HomeFeed(private val host: HostCompose, private val style: FeedSt
     private fun decorate(events: List<Emission>, navigation: FeedNavigation?, report: (Throwable) -> Unit): List<Emission> {
         val posts = BooleanArray(events.size) { i ->
             val call = events[i]
-            call.method == item && key.isInstance(call.args[0]) &&
-                (call.args[1] === itemClass || standard.isInstance(call.args[1])) &&
-                renderer.isPostContent(call.args[2])
+            if (call.method != item || !key.isInstance(call.args[0])) return@BooleanArray false
+            // X also gives real posts specialized recycling types. Check the
+            // original model before applying a page instead of guessing by key.
+            if (style == FeedStyle.PAGES) renderer.isPostContent(call.args[2], itemClass)
+            else (call.args[1] === itemClass || standard.isInstance(call.args[1])) && renderer.isPostContent(call.args[2])
         }
         if (!posts.any { it }) return events
         val slots = style.plan(posts)

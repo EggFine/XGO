@@ -7,7 +7,7 @@ import com.eggfine.xgo.feed.cropVideo
  * player, autoplay registration, audio preferences and media click callbacks.
  * No stream URLs, secondary player or independent playback lifecycle.
  */
-internal class HostVideo(host: HostCompose) {
+internal class HostVideo(private val host: HostCompose) {
     private val obj = Any::class.java
     private val bool = java.lang.Boolean.TYPE
     private val float = java.lang.Float.TYPE
@@ -17,6 +17,11 @@ internal class HostVideo(host: HostCompose) {
     private val regular = host.type("com.x.urt.items.post.media.x0")
     private val preroll = regular.getField("h")
     private val clip = host.type("com.x.models.y4")
+    private val item = host.type("com.x.models.c5")
+    private val gif by lazy { host.type("com.x.models.s4") }
+    private val picture by lazy { host.type("com.x.models.v4") }
+    private val mediaAvailable by lazy { item.getMethod("i") }
+    private val mediaWarning by lazy { item.getMethod("j") }
     private val availability = clip.getField("l")
     private val available = availability.type.getField("a")
     private val warning = clip.getField("o")
@@ -28,6 +33,7 @@ internal class HostVideo(host: HostCompose) {
     private val crop = checkNotNull(scales.getField("b").get(null))
     private val fit = checkNotNull(scales.getField("c").get(null))
     private val fixed = host.type("com.x.ui.common.media.u1").getConstructor(float, scale)
+    private val gallery by lazy { host.type("com.x.ui.common.media.t1").getField("a").get(null) }
     private val media = host.type("com.x.composer.ui.f2")
     private val create = media.getConstructor(obj, bool, obj, bool, obj, obj, obj, java.lang.Byte.TYPE)
     private val invoke = host.type("kotlin.jvm.functions.Function2").getMethod("invoke", obj, obj)
@@ -57,6 +63,17 @@ internal class HostVideo(host: HostCompose) {
         return (ratio.call(size.get(item) ?: return null) as Float).takeIf { it.isFinite() && it > 0f }
     }
 
+    fun supportsAlbum(items: List<*>): Boolean = items.isNotEmpty() && items.all { media ->
+        (clip.isInstance(media) || gif.isInstance(media) || picture.isInstance(media)) &&
+            mediaAvailable.call(media)?.let(available::getBoolean) == true &&
+            mediaWarning.call(media)?.let { blocked.call(it) } != true
+    }
+
+    fun prepareAlbum(value: Any): (Any) -> Unit {
+        val draw = create.newInstance(value, false, checkNotNull(events.get(value)), true,
+            checkNotNull(state.get(value)), null, checkNotNull(gallery), 4.toByte())
+        return { composer -> invoke.call(draw, composer, 1) }
+    }
     /** Resolve everything before opening a Compose group so an incompatible post can stay native. */
     fun prepare(value: Any, aspect: Float, width: Int, height: Int): (Any) -> Unit {
         require(width > 0 && height > 0)

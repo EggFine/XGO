@@ -81,7 +81,7 @@ internal class HomeChrome(host: HostCompose, private val report: (Throwable) -> 
                         val session = active.get()
                         val receiver = chain.thisObject
                         if (session != null && receiver != null && session.ownsLower(receiver) &&
-                            chain.getArg(0) != session.visible) null else chain.proceed()
+                            chain.getArg(0) == false) null else chain.proceed()
                     }
             }.onFailure(report)
         }
@@ -163,14 +163,15 @@ internal class HomeChrome(host: HostCompose, private val report: (Throwable) -> 
         }
 
         private fun applyVisibility(expanded: Boolean) {
+            // A reverse scroll or a top-bar toggle must not move the bottom bar.
+            bottomBar.get()?.let { lowerBar ->
+                if (shown.call(lowerBar) != true) show.call(lowerBar, true)
+            }
             val bar = topBar.get() ?: return
             val minimum = limit.getFloat(bar)
             val offset = navigationOffset(minimum, expanded) ?: return
             val target = if (expanded) 0f else 1f
             if ((collapsed.call(bar) as Float) != target) position.call(bar, offset)
-            bottomBar.get()?.let { lowerBar ->
-                if (shown.call(lowerBar) != expanded) show.call(lowerBar, expanded)
-            }
         }
     }
 }

@@ -6,7 +6,7 @@ XGO is an LSPosed module for customizing X (Twitter) on Android. Customize the H
 
 ## Features
 
-- **Home feed** Choose two columns, reading cards or one post per screen for For You and Following. In immersive mode, swipe through photos, text and single videos. Tap the top-left arrow to toggle navigation. Videos use X’s own player.
+- **Home feed** Choose two columns, reading cards or immersive pages. Swipe through posts and photos. The top-left arrow toggles the header. In For You and Following, the black bottom bar stays visible. Videos, quotes, articles and cards share the feed. X handles content warnings and special interactions.
 - **Bottom bar** Show or hide individual tabs, including Grok, and place the post button in the center.
 - **Sidebar** Hide individual menu items or choose **Essentials** to keep just the most common ones.
 - **Search** Keep the bottom tab or move search to the Home header. Choose **Explore** for trends, **Search history** for recent searches, or **Direct search** for an empty field.

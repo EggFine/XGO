@@ -105,7 +105,7 @@
     <string name="feed_original">Keep the original X timeline.</string>
     <string name="feed_grid">See photos edge to edge, with the author and likes below.</string>
     <string name="feed_reader">Read the headline and summary before the photo and byline.</string>
-    <string name="feed_pages">Swipe vertically through posts and sideways through photos. Single videos fill the page.</string>
-    <string name="feed_scope">On For You and Following, immersive mode hides navigation. Tap the top-left arrow to toggle it. Ads, mixed media and content warnings keep their original layout.</string>
+    <string name="feed_pages">Swipe through posts and photos. The top-left arrow toggles the header.</string>
+    <string name="feed_scope">In immersive mode on For You and Following, the black bottom bar stays visible. Videos, quotes, articles and cards share the feed. X handles content warnings and special interactions.</string>
     <string name="feed_preview">Layout preview</string>
 </resources>

@@ -105,7 +105,7 @@
     <string name="feed_original">X의 기본 타임라인을 사용합니다.</string>
     <string name="feed_grid">사진을 크게 표시하고 아래에 작성자와 마음에 들어요 수를 표시합니다.</string>
     <string name="feed_reader">제목과 요약 아래에 사진과 작성자를 표시합니다.</string>
-    <string name="feed_pages">상하로 게시물을, 좌우로 사진을 넘깁니다. 단일 동영상은 화면을 채웁니다.</string>
-    <string name="feed_scope">추천과 팔로잉의 몰입 모드에서는 상단과 하단 바가 숨겨집니다. 왼쪽 위 화살표로 전환하세요. 광고, 혼합 미디어 및 경고는 원래 레이아웃을 유지합니다.</string>
+    <string name="feed_pages">상하로 게시물을, 좌우로 사진을 넘기세요. 왼쪽 위 화살표로 상단 바를 전환합니다.</string>
+    <string name="feed_scope">추천과 팔로잉의 몰입 모드에서는 검은색 하단 바가 고정됩니다. 동영상, 인용, 아티클, 링크 카드를 지원하며 경고와 특수 기능은 X에서 표시합니다.</string>
     <string name="feed_preview">레이아웃 미리보기</string>
 </resources>
