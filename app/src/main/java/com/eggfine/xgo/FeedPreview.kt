@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
@@ -30,8 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
+import androidx.core.view.WindowCompat
 import com.eggfine.shadow.ui.*
 import com.eggfine.xgo.feed.*
 import com.eggfine.xgo.navigation.NavigationBarView
@@ -170,6 +173,24 @@ private class PreviewNavigation : FeedNavigation {
     override fun onFrame(button: NavigationHandle) = Unit
 }
 
+/** Only style the preview dialog. A dialog has a separate window from the settings activity. */
+@Composable
+private fun PreviewBarContrast(dark: Boolean) {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    DisposableEffect(window, dark) {
+        val controller = WindowCompat.getInsetsController(window, view)
+        val previousStatus = controller.isAppearanceLightStatusBars
+        val previousNavigation = controller.isAppearanceLightNavigationBars
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+        onDispose {
+            controller.isAppearanceLightStatusBars = previousStatus
+            controller.isAppearanceLightNavigationBars = previousNavigation
+        }
+    }
+}
+
 @Composable
 private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts: List<Post>,
                         nav: Navigation, close: () -> Unit) {
@@ -193,6 +214,7 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
     val reactions = remember { mutableStateMapOf<Long, Post>() }
     Dialog(onDismissRequest = close,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        PreviewBarContrast(pages || dark)
         val bg = if (pages) Color.Black else Shadow.colors.canvas
         Column(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (!pages || navigation.visible) Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp),
@@ -243,6 +265,7 @@ private fun FullPreview(mode: FeedStyle, language: String, dark: Boolean, posts:
     photo?.let { post ->
         Dialog(onDismissRequest = { photo = null },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            PreviewBarContrast(dark = true)
             Box(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) {
                 AndroidView(factory = { PostPhotos(it) }, modifier = Modifier.fillMaxSize()) {
                     it.bind(post, PreviewPictures, true, {}, positions)
